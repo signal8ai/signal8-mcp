@@ -24,7 +24,7 @@ to dilution, SEC filings and market structure, plus a glossary), and the
 account, which can be a free one.
 
 **What needs Signal8 Pro:** every other tool. API and MCP access are included
-with Signal8 Pro ($59/mo or $588/yr): 120 requests per minute, 10,000 requests
+with Signal8 Pro ($29.50/mo or $294/yr): 120 requests per minute, 10,000 requests
 per day, up to 3 API keys, no per-call charges. Upgrade at
 [signal8.ai/pro](https://signal8.ai/pro) and create a key at
 [signal8.ai/developer/api-keys](https://signal8.ai/developer/api-keys). Without a
