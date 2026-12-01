@@ -1,5 +1,9 @@
 # Signal8 MCP server (@signal8ai/mcp)
 
+MCP server for SEC filings, insider trading (Form 4) and congressional (STOCK Act) trades data, for Claude, ChatGPT and Cursor.
+
+**Price:** free Signal8 account: 10 calls a day over OAuth sign-in; Signal8 Pro $29.50/mo ($294/yr) for every tool and the full API limits.
+
 [![npm](https://img.shields.io/npm/v/@signal8ai/mcp?label=npm)](https://www.npmjs.com/package/@signal8ai/mcp)
 [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-ai.signal8%2Fmcp-blue)](https://registry.modelcontextprotocol.io/v0/servers/ai.signal8%2Fmcp/versions)
 [![mcp.so](https://img.shields.io/badge/mcp.so-Signal8-6f42c1)](https://mcp.so/servers/signal8)
@@ -23,7 +27,9 @@ to dilution, SEC filings and market structure, plus a glossary), and the
 `SIGNAL8_API_KEY` unset. On the hosted server they need a signed-in Signal8
 account, which can be a free one.
 
-**What needs Signal8 Pro:** every other tool. API and MCP access are included
+**Free calls when signed in:** on the hosted server, a free Signal8 account signed in over OAuth (as Claude and ChatGPT do) also gets 10 calls a day on company search, quotes, company profiles, top movers, the premarket scanner (top 5 rows), float, short interest, split history, the reverse-split calendar and lifecycle, and dilution snapshots (3 different tickers a week), resetting at midnight ET.
+
+**What needs Signal8 Pro:** everything beyond that. API and MCP access are included
 with Signal8 Pro ($29.50/mo or $294/yr): 120 requests per minute, 10,000 requests
 per day, up to 3 API keys, no per-call charges. Upgrade at
 [signal8.ai/pro](https://signal8.ai/pro) and create a key at
