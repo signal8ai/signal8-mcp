@@ -67,6 +67,9 @@
  *     get_dilution_performance, get_dilution_history
  * - Underwriters (2026-11-17): get_underwriter_stats (firm stats for any key; the
  *     deal list and pipeline rows Signal8 Pro, decided by the backend route)
+ * - Transactions (2026-12-01): get_stock_offerings (deal rows; delayed preview
+ *     without Signal8 Pro, decided by the backend route), get_offering_statistics
+ *     (catalog-wide and per-firm medians for any key)
  * - Intraday: get_intraday_bars, get_volume_profile, get_accumulation_snapshot
  * - Macro: get_eia_petroleum, get_commodity_alerts, get_macro_feed
  * - Donors (feature-199): get_politician_donors, get_politician_donor_summary,
@@ -108,6 +111,7 @@ import { registerPoliticianTools } from './politicians.js';
 import { registerCashPositionTools } from './cash-position.js';
 import { registerDilutionTools } from './dilution.js';
 import { registerUnderwriterTools } from './underwriters.js';
+import { registerTransactionsTools } from './transactions.js';
 import { registerIntradayTools } from './intraday.js';
 // DISABLED: import { registerMacroTools } from './macro.js';
 import { registerInsiderPositionsTools } from './insider-positions.js';
@@ -293,6 +297,7 @@ export function registerAllTools(
   registerCashPositionTools(server, client); // 6 cash position & runway tools
   registerDilutionTools(server, client);     // 7 dilution tools (Signal8 Pro tier): coverage, risk, snapshot, instruments, ib6, performance, history
   registerUnderwriterTools(server, client);  // get_underwriter_stats (2026-11-17): firm stats free, deal list + pipeline rows Signal8 Pro (route-enforced)
+  registerTransactionsTools(server, client);  // get_stock_offerings, get_offering_statistics (2026-12-01): transactions catalog; delayed preview without Pro (route-enforced), aggregates for every key
   registerIntradayTools(server, client);    // 3 intraday analysis tools (bars, volume profile, accumulation)
   // DISABLED: macro feeds are dormant upstream (ai-api serves no eia-petroleum/commodity-price items) — get_eia_petroleum, get_commodity_alerts, get_macro_feed
   // registerMacroTools(server, client);

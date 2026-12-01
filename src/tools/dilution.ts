@@ -603,9 +603,15 @@ export function registerDilutionTools(server: McpServer, client: Signal8ApiClien
         'common share classes, for issuers that report shares per class), or "stored_count" (the ' +
         'newest count Signal8 holds that the issuer stated as of a date, appended only when newer ' +
         'than every XBRL point and read from a filing not already in the series; it carries that ' +
-        'filing\'s `filedAt`, `form` and `accession`, and `storedSource` names its source). Each ' +
-        'filing contributes one point: its cover-page count, or its balance-sheet count when the ' +
-        'filing has no cover count. A count Signal8 only confirmed against a market-data figure has ' +
+        'filing\'s `filedAt`, `form` and `accession`, and `storedSource` names its source), or ' +
+        '"filing_text" (a count a 20-F states in its own text as of a date after its fiscal year ' +
+        'end, with the sentence in `quote`; `dateKind` "stated" for a written date, "report_date" ' +
+        'for "as of the date of this annual report", dated by the filing date). One point per date: ' +
+        'when several filings state a count for the same date, the point is the EARLIEST filing, so ' +
+        '`filedAt` is when that count first became public, and `laterFilings[]` lists the others ' +
+        '(amendments, restatements, later reports) oldest first, each with its own `shares`, ' +
+        '`filedAt`, `form`, `accession` and `source`. A filing with a cover-page count contributes ' +
+        'no balance-sheet count. A count Signal8 only confirmed against a market-data figure has ' +
         'no reported date and is not a point. A new 10-Q, 10-K, 20-F or 40-F appears on the next ' +
         'request once SEC\'s data API lists it, usually within minutes of the filing. A count dated more ' +
         'than about 400 days before its own filing is dropped as a stale recital. ' +

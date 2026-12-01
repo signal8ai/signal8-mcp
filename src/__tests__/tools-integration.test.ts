@@ -40,6 +40,7 @@ const EXPECTED_TOOLS = [
   'get_compliance',
   'get_delisting_determinations',
   'get_distress_watch',
+  'get_domicile_history',
   'get_ssr_list',
   'get_dilution_coverage',
   'get_dilution_coverage_list',
@@ -92,6 +93,8 @@ const EXPECTED_TOOLS = [
   'get_market_metrics',
   'get_market_news',
   'get_news',
+  'get_offering_statistics',
+  'get_offshore_domicile_moves',
   'get_ownership',
   'get_pending_suspension_list',
   'get_policy_events',
@@ -132,6 +135,7 @@ const EXPECTED_TOOLS = [
   'get_short_interest',
   'get_split_history',
   'get_split_performance',
+  'get_stock_offerings',
   'get_stock_price_change',
   'get_stream_events',
   'get_top_movers',
@@ -191,8 +195,8 @@ beforeAll(() => {
 /* ── Tool registration ────────────────────────────────────────────── */
 
 describe('tool registration', () => {
-  it('registers exactly 113 tools', () => {
-    expect(server.tools).toHaveLength(127);
+  it('registers exactly 131 tools', () => {
+    expect(server.tools).toHaveLength(131);
   });
 
   it.each(EXPECTED_TOOLS)('registers tool: %s', (name) => {

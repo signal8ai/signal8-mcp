@@ -22,6 +22,8 @@
  *   market-wide (GET /compliance/listing-events, 2026-11-27)
  * - screen_listing_risk: screen by listing risk (GET
  *   /compliance/listing-risk-screen, 2026-11-27)
+ * - get_domicile_history / get_offshore_domicile_moves: domicile and its moves
+ *   (GET /domicile/:ticker, /domicile/offshore-moves, 2026-11-30)
  */
 
 import { z } from 'zod/v3';
@@ -174,6 +176,59 @@ export function registerComplianceTools(server: McpServer, client: Signal8ApiCli
       const params: Record<string, string> = {};
       if (date !== undefined) params.date = date;
       return toolHandler(() => client.get('/distress-watch', params));
+    },
+  );
+
+  // get_domicile_history (2026-11-30, dh-1.3.0): GET /domicile/:ticker.
+  server.registerTool(
+    'get_domicile_history',
+    {
+      title: 'Get Domicile History (Where the Company Is Incorporated, and Moves)',
+      description:
+        'A company\'s current domicile (jurisdiction of incorporation, EDGAR code and name; currentSource says whether ' +
+        'it is EDGAR\'s record, the filing cover or the company\'s own newer filing) and every domicile move on record, ' +
+        'oldest first. Each move has kind and stageLabel: proposed, approved (holders approved it), failed (not approved ' +
+        'or withdrawn), completed, voided (the company states it did not take effect), or observed. A stated move ' +
+        '(basis "stated") comes from the company\'s own filing, with evidence (the sentence that states the stage, ' +
+        'verbatim), accession and filingUrl. An observed move (basis "observed_cover" or "observed_edgar") means the ' +
+        'jurisdiction on the company\'s filing covers or in EDGAR\'s record changed between previousObservedOn and on: ' +
+        'a window, never an effective date, and not a stated move. pending marks a planned move not reported completed. ' +
+        'intoOffshore is true when the destination is an offshore jurisdiction (Cayman Islands, BVI, Bermuda, Marshall ' +
+        'Islands and similar). A null field means not measured. An empty moves list is not a finding that the company ' +
+        'never moved. Facts of record only: a move says nothing about any future corporate action.',
+      inputSchema: z.object({
+        ticker: companyIdSchema,
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ ticker }) => toolHandler(() => client.get(`/domicile/${encodeURIComponent(ticker.trim().toUpperCase())}`)),
+  );
+
+  // get_offshore_domicile_moves (2026-11-30, dh-1.3.0): GET /domicile/offshore-moves.
+  server.registerTool(
+    'get_offshore_domicile_moves',
+    {
+      title: 'Get Offshore Domicile Moves',
+      description:
+        'Companies whose own SEC filings state a proposed, approved or completed move of their domicile into an ' +
+        'offshore jurisdiction (Cayman Islands, British Virgin Islands, Bermuda, Marshall Islands and similar), filed ' +
+        'in the last 400 days, newest first, one row per company: ticker, companyName, stage, from / to (code and ' +
+        'name), on, filedOn, effectiveDateStated, evidence (the sentence that states the stage, verbatim), accession, ' +
+        'formType, filingUrl, reverseSplitOnRecord and reverseSplitFirstSeenOn (a reverse-split episode tracked for ' +
+        'the company in the last 365 days). view "no_split" keeps only companies with no reverse split on record in ' +
+        'that window. A move is a fact of record; it is not a statement that any other corporate action will follow, ' +
+        'and a company absent from the list is not a finding that it has not moved.',
+      inputSchema: z.object({
+        view: z.enum(['all', 'no_split']).optional().describe('all (default) or no_split'),
+        limit: z.number().int().min(1).max(500).optional().describe('Max rows (default 200)'),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ view, limit }) => {
+      const params: Record<string, string> = {};
+      if (view !== undefined) params.view = view;
+      if (limit !== undefined) params.limit = String(limit);
+      return toolHandler(() => client.get('/domicile/offshore-moves', params));
     },
   );
 

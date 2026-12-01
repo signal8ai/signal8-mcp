@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-01
+
+### Added
+- **`get_stock_offerings`**: financing deals across US-listed small caps (public offerings, registered directs,
+  private placements, ATM block sales, other), each read from the SEC filing that priced it, with the discount to
+  the prior close and the return from the offer price on the offer day and after 10, 30 and 90 days. Filters: deal
+  type, dates, ticker or company text, placement agent, discount bucket, view; sorts by date, size, price or any
+  return window. Signal8 Pro: every deal. Other keys: a delayed preview (the 10 most recent deals at least 14 days
+  old) with the full matching count in `preview.totalRows`.
+- **`get_offering_statistics`**: medians over every deal in the catalog by deal type, year, discount bucket and
+  warrants, each with n; with `agent`, one placement agent's figures; with `agents`, the league of firms. Same for
+  every key.
+
 ## [0.23.1] - 2026-12-01
 
 ### Changed
