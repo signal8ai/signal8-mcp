@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.23.1] - 2026-12-01
+
+### Changed
+- README only: Signal8 Pro is $29.50/mo or $294/yr, the free sign-in allowance (10 calls a day) is described, and the opening line says what the server covers. No code change from 0.23.0.
+
 ## [0.23.0] - 2026-11-28
 
 ### Added
