@@ -13,7 +13,7 @@ MCP server for SEC filings, insider trading (Form 4) and congressional (STOCK Ac
 
 Signal8 MCP server for SEC EDGAR filings, Form 4 insider trades, 13F institutional
 holdings, congressional STOCK Act trades and dilution data. It gives Claude,
-Cursor and any other Model Context Protocol client 113 read-only tools over the
+Cursor and any other Model Context Protocol client 132 read-only tools over the
 [Signal8](https://signal8.ai) API.
 
 - **Hosted:** `https://mcp.signal8.ai/mcp` (Streamable HTTP, API key or OAuth sign-in)
@@ -152,173 +152,230 @@ SIGNAL8_API_KEY=sk_live_your_key_here npx -y @signal8ai/mcp
 or point a Streamable HTTP client at `https://mcp.signal8.ai/mcp` with
 `Authorization: Bearer sk_live_...`.
 
-## Tools (113)
+## Tools (132)
 
-This table lists every tool the server registers. Each tool's full input schema
-and description are returned by `tools/list`.
+This table lists every tool the server registers, generated from the live
+registry (`npm run mcp:catalog` at the repo root). Each tool's full input
+schema and description are returned by `tools/list`. "Free tier" means a free
+Signal8 account signed in to the hosted server can call it within the daily
+free allowance; with an API key every tool needs Signal8 Pro.
 
-### SEC EDGAR filings (12)
+### Company & profile (3)
 
-| Tool | What it returns | Needs a Pro API key |
+| Tool | What it returns | Access |
 |---|---|---|
-| `search_sec_filings` | Search SEC filings by company, form type, date range, 8-K item codes, with optional full-text query | Yes |
-| `screen_sec_filings` | Screen filings across all companies by sector, industry, market cap, exchange, form type and date | Yes |
-| `search_filing_text` | Full-text search over filing content, returning the matching passage per filing | Yes |
-| `lookup_accession_number` | Resolve a filing or exhibit from its SEC accession number | Yes |
-| `get_filing_documents` | Every document in one filing (primary document, exhibits, XML, XBRL) with SEC URLs | Yes |
-| `get_filing_document` | Full text of a filing | Yes |
-| `get_filing_exhibits` | Readable exhibits within a filing | Yes |
-| `get_exhibit_content` | Full text of one exhibit | Yes |
-| `get_filing_structured` | Parsed Form 3/4/5, 13F-HR and Schedule 13D/G data by accession number | Yes |
-| `get_recent_material_filings` | Material 8-Ks from the last 7 days for an index universe | Yes |
-| `get_filing_calendar` | Upcoming 10-K / 10-Q filing deadlines | Yes |
-| `screen_sec_filings_performance` | Stock price returns after filings | Yes |
+| `get_company_profile` | Enriched profile: CIK, exchange, sector, industry. | Pro, or free tier (hosted) |
+| `get_executives` | Key executives and officers with title and pay. | Pro |
+| `search_companies` | Search for companies by name or ticker. | Pro, or free tier (hosted) |
 
-### Form 4 insider trades (6)
+### Market data (13)
 
-| Tool | What it returns | Needs a Pro API key |
+| Tool | What it returns | Access |
 |---|---|---|
-| `get_insider_transactions` | Form 4 buy and sell history for a company | Yes |
-| `get_insiders` | Insider activity for a company, including cluster-buy detection | Yes |
-| `get_insider_cluster_buys` | Periods where 3+ insiders made open-market purchases within 14 days | Yes |
-| `get_insider_positions` | Open insider positions for an insider or issuer CIK | Yes |
-| `get_insider_positions_by_ticker` | Per-insider holdings, cost and value for a ticker | Yes |
-| `get_insider_cross_company` | Insider patterns across all companies: multi-company insiders, clusters, large trades | Yes |
+| `get_accumulation_snapshot` | Intraday accumulation/distribution metrics. | Pro |
+| `get_float` | Float and share-structure data, shares outstanding. | Pro, or free tier (hosted) |
+| `get_float_history` | Point-in-time float per trade date, with source. | Pro |
+| `get_historical_prices` | Historical OHLCV candles (daily/weekly/monthly). | Pro |
+| `get_intraday_bars` | Intraday candles at 1/5/15/30/60-minute resolution. | Pro |
+| `get_market_breadth` | Advance/decline counts and breadth ratio. | Pro |
+| `get_market_metrics` | Volume averages, volatility, and trend for a company. | Pro |
+| `get_quote` | Current quote (price, volume, change) for one company. | Pro, or free tier (hosted) |
+| `get_short_interest` | Short volume, short ratio, and days to cover. | Pro, or free tier (hosted) |
+| `get_stock_price_change` | Percent price change across multiple timeframes. | Pro |
+| `get_top_movers` | Top gainers, losers, or most-active by volume. | Pro, or free tier (hosted) |
+| `get_trading_halts` | Currently-active NASDAQ/NYSE/AMEX trading halts. | Pro |
+| `get_volume_profile` | Volume distribution across price levels for a day. | Pro |
 
-### 13F institutional holdings and ownership (12)
+### Financials & earnings (6)
 
-| Tool | What it returns | Needs a Pro API key |
+| Tool | What it returns | Access |
 |---|---|---|
-| `get_institutions` | 13F holders of a company | Yes |
-| `get_ownership` | Combined Form 4, 13F and 13D/13G ownership breakdown for a company | Yes |
-| `search_institutions` | Find 13F filers by name | Yes |
-| `get_institution_detail` | Profile of one institution by CIK: name, AUM, holdings count | Yes |
-| `get_institution_holdings` | Latest 13F portfolio of an institution | Yes |
-| `get_institution_position_changes` | Quarter-over-quarter 13F diff for an institution | Yes |
-| `get_institution_activity` | Position changes over recent 13F periods | Yes |
-| `get_institution_filings` | List of an institution's 13F filings | Yes |
-| `get_institution_derivatives` | Put and call positions reported on 13F | Yes |
-| `get_institution_portfolio_analytics` | Sector allocation and top holdings of an institution | Yes |
-| `get_institution_top_aum` | Largest institutions by AUM across all companies | Yes |
-| `get_institutions_leaderboards` | Top institutions by AUM and by 13F position-change volume | Yes |
+| `get_clinical_trials` | Clinical-trial data for a biotech/pharma company. | Pro |
+| `get_earnings` | Historical EPS and revenue, actual vs estimate. | Pro |
+| `get_financials` | Income statement, balance sheet, and cash flow. | Pro |
+| `get_market_news` | Market-wide top stories across all tickers. | Pro |
+| `get_news` | Recent news articles and press releases. | Pro |
+| `search_clinical_trials` | Search clinical trials market-wide. | Pro |
 
-### Congressional and executive-branch trades (STOCK Act) (22)
+### Analyst coverage (5)
 
-| Tool | What it returns | Needs a Pro API key |
+| Tool | What it returns | Access |
 |---|---|---|
-| `get_politicians` | List and search members of Congress with STOCK Act disclosures | Yes |
-| `get_politician_detail` | Profile, trade statistics and recent trades for one politician | Yes |
-| `get_politician_transactions` | Trade history for one politician | Yes |
-| `get_politician_recent_trades` | Latest STOCK Act trades across all politicians | Yes |
-| `get_politician_disclosures` | Per-report feed of congressional PTRs and executive-branch OGE 278-T filings | Yes |
-| `get_senate_trades_by_ticker` | Which politicians recently traded a ticker | Yes |
-| `get_politician_activity` | Buy and sell counts and values by period for one politician | Yes |
-| `get_politicians_most_active` | Most active congressional traders in a lookback window | Yes |
-| `get_politician_late_filers` | Trades disclosed more than 45 days after the transaction | Yes |
-| `get_politician_pnl` | Estimated realized and unrealized P&L for one politician | Yes |
-| `get_politicians_pnl_leaderboard` | Politicians ranked by estimated trading P&L | Yes |
-| `get_politician_scorecard` | Top and bottom 5 politicians by estimated 90-day P&L, with SPY as benchmark | Yes |
-| `get_political_sector_rotation` | Sectors politicians have been trading over a trailing window | Yes |
-| `get_politician_committees` | Committee and subcommittee assignments | Yes |
-| `get_politician_roles` | Committee leadership roles | Yes |
-| `get_politician_votes` | Voting record for one politician | Yes |
-| `get_recent_congressional_votes` | Recent roll-call votes (GovTrack) | Yes |
-| `get_recently_sponsored_bills` | Most recently introduced bills and their sponsors | Yes |
-| `get_legislative_calendar` | Upcoming House and Senate floor votes that can affect listed companies | Yes |
-| `get_policy_events` | Executive orders from the Federal Register | Yes |
-| `get_policy_trade_overlap` | A politician's trades near executive orders affecting the traded sector | Yes |
-| `get_policy_trade_leaderboard` | Politicians ranked by trades near executive-order signings | Yes |
+| `get_analyst_consensus` | Ratings consensus: target price + buy/hold/sell. | Pro |
+| `get_analyst_coverage` | Consolidated grades, targets, and coverage breadth. | Pro |
+| `get_analyst_estimates` | Forward EPS, revenue, EBITDA, and net-income estimates. | Pro |
+| `get_analyst_grades` | Recent upgrades, downgrades, and initiations. | Pro |
+| `get_price_target` | Price-target data (consensus or per-analyst). | Pro |
 
-### Campaign finance (FEC) (3)
+### SEC filings & EDGAR (11)
 
-| Tool | What it returns | Needs a Pro API key |
+| Tool | What it returns | Access |
 |---|---|---|
-| `get_politician_donors` | Individual and PAC donors to one politician for a cycle | Yes |
-| `get_politician_donor_summary` | Cycle totals plus top 10 individual and PAC donors | Yes |
-| `get_donor_aggregates` | Market-wide campaign-finance rollups for a cycle | Yes |
+| `get_exhibit_content` | Full text/HTML of a single exhibit. | Pro |
+| `get_filing_document` | Full raw text/HTML of a filing by internal id. | Pro |
+| `get_filing_documents` | Every document in a filing, with the ids to read each one. | Pro |
+| `get_filing_exhibits` | List the readable exhibits within a filing. | Pro |
+| `get_filing_structured` | Parsed Form 3/4/5 transactions, 13F holdings, and Schedule 13D/G. | Pro |
+| `get_stream_events` | New filings and press releases from the real-time stream's last 24 hours, with a cursor to poll for what arrived since the last call. | Pro |
+| `lookup_accession_number` | Look up a filing/exhibit by accession number. | Pro |
+| `screen_sec_filings` | Screen filings across all companies by company + filing filters. | Pro |
+| `screen_sec_filings_performance` | Price performance after filings, with aggregate stats. | Pro |
+| `search_filing_text` | Full-text search that returns the matching passage per filing. | Pro |
+| `search_sec_filings` | Search filings by CIK, form, date, 8-K items, full text, or company filters (market cap, float, sector, exchange...). | Pro |
 
-### Dilution and cash runway (11)
+### Calendars (13)
 
-| Tool | What it returns | Needs a Pro API key |
+| Tool | What it returns | Access |
 |---|---|---|
-| `get_dilution_coverage` | Whether Signal8 holds a dilution analysis for a company, and how current it is | Yes |
-| `get_dilution_risk` | Dilution pressure score (0-100) with a seven-component breakdown and risk levels | Yes |
-| `get_dilution_snapshot` | Dilution summary: potential new shares, cash position, float, provenance | Yes |
-| `get_dilution_instruments` | Warrants, convertibles, preferred, ATMs, shelves and offerings with per-field SEC citations | Yes |
-| `get_baby_shelf_capacity` | S-3 General Instruction I.B.6 baby shelf capacity | Yes |
-| `get_dilution_performance` | How the stock traded after each past offering | Yes |
-| `get_dilution_history` | Shares outstanding and cash over time, lined up with offerings | Yes |
-| `get_cash_position` | Cash, monthly burn, raises since the last balance sheet, runway | Yes |
-| `get_cash_history` | Up to 10 years of quarterly cash from XBRL | Yes |
-| `screen_must_raise` | Companies with short estimated cash runway | Yes |
-| `get_cash_runway_calendar` | Companies projected to run out of cash within a date window | Yes |
+| `get_catalyst_calendar` | Dated catalysts across companies: hearing and compliance deadlines, pending suspensions, reverse splits and split votes, warrant, convertible, shelf and lock-up expiries. Each date marked stated, computed or estimate (expiries need Pro or an account). | Pro |
+| `get_earnings_calendar` | Upcoming and recent earnings releases. | Pro |
+| `get_economic_calendar` | Macro events: CPI, FOMC, jobs reports, GDP. | Pro |
+| `get_ended_reverse_splits` | Failed votes, abandoned splits and expired authorities across companies (Pro rows). | Pro |
+| `get_filing_calendar` | Forward-looking 10-K / 10-Q filing deadlines. | Pro |
+| `get_legislative_calendar` | Upcoming House/Senate floor-vote catalysts. | Pro |
+| `get_post_earnings_movers` | Stocks that moved sharply after earnings on a date. | Pro |
+| `get_recent_material_filings` | Recent material 8-K filings (last 7 days). | Pro |
+| `get_recent_uplistings` | OTC-to-exchange uplistings FINRA recorded on a day. | Pro |
+| `get_reverse_split_authority` | Boards still holding reverse-split authority: cap, used vs remaining, expiry (Pro rows). | Pro |
+| `get_reverse_split_lifecycle` | A ticker's reverse-split lifecycle from its SEC filings, with quotes. | Pro, or free tier (hosted) |
+| `get_reverse_splits_list` | Cross-company reverse splits: upcoming, recent, approved with no date, vote pending (Pro rows). | Pro |
+| `get_upcoming_reverse_splits` | Reverse splits scheduled in a day window, sub-cap issuers. | Pro, or free tier (hosted) |
 
-### Companies, prices and fundamentals (19)
+### Insider trading (6)
 
-| Tool | What it returns | Needs a Pro API key |
+| Tool | What it returns | Access |
 |---|---|---|
-| `search_companies` | Find a company by name or ticker | Yes |
-| `get_company_profile` | CIK, exchange, sector, industry, market cap, description | Yes |
-| `get_quote` | Current quote: price, volume, change, market cap, halt status | Yes |
-| `get_historical_prices` | Daily, weekly or monthly OHLCV candles | Yes |
-| `get_stock_price_change` | Percent change across 1D to MAX timeframes | Yes |
-| `get_market_metrics` | Volume averages, volatility, moving averages, RSI(14), trend | Yes |
-| `get_short_interest` | Short interest, days to cover, short percent of float | Yes |
-| `get_float` | Float shares with definition and as-of date | Yes |
-| `get_float_history` | Point-in-time float history | Yes |
-| `get_financials` | Income statement, balance sheet and cash flow from XBRL | Yes |
-| `get_earnings` | EPS and revenue actual vs estimate | Yes |
-| `get_executives` | Executives and officers with title and compensation | Yes |
-| `get_news` | News, press releases and analysed SEC filings for a company | Yes |
-| `get_split_history` | Forward and reverse split history | Yes |
-| `get_split_performance` | Price moves after each past split | Yes |
-| `get_compliance` | Nasdaq/NYSE deficiency, bid price and delinquent filing checks | Yes |
-| `get_clinical_trials` | ClinicalTrials.gov trials matched to a company | Yes |
-| `search_clinical_trials` | Search clinical trials across companies | Yes |
-| `get_etf_bundle` | ETF profile, holdings, sector and country exposure, performance | Yes |
+| `get_insider_cluster_buys` | Detect 3+ distinct insiders buying in a window. | Pro |
+| `get_insider_cross_company` | Insider patterns across multiple companies. | Pro |
+| `get_insider_positions` | Open insider positions for a CIK (insider or issuer). | Pro |
+| `get_insider_positions_by_ticker` | Per-insider position aggregates by ticker, since the Form 4 coverage start. | Pro |
+| `get_insider_transactions` | Detailed Form 4 insider transaction history. | Pro |
+| `get_insiders` | Insider-trading discovery with cluster-buy detection. | Pro |
 
-### Analysts (5)
+### Institutions / 13F & ownership (12)
 
-| Tool | What it returns | Needs a Pro API key |
+| Tool | What it returns | Access |
 |---|---|---|
-| `get_analyst_consensus` | Rating consensus and average price target | Yes |
-| `get_analyst_estimates` | Forward EPS, revenue, EBITDA and net income estimates | Yes |
-| `get_analyst_grades` | Recent upgrades, downgrades and initiations | Yes |
-| `get_price_target` | Consensus or full list of price targets | Yes |
-| `get_analyst_coverage` | Combined grades, targets and coverage breadth | Yes |
+| `get_institution_activity` | Position changes over recent 13F periods. | Pro |
+| `get_institution_derivatives` | An institution's reported PUT/CALL 13F positions. | Pro |
+| `get_institution_detail` | Detail on a specific institution by CIK. | Pro |
+| `get_institution_filings` | List of 13F filings for an institution. | Pro |
+| `get_institution_holdings` | Full portfolio from an institution's latest 13F. | Pro |
+| `get_institution_portfolio_analytics` | Sector allocation and top-holdings analytics. | Pro |
+| `get_institution_position_changes` | Diff an institution's two latest 13F snapshots. | Pro |
+| `get_institution_top_aum` | Top institutional holders ranked by AUM. | Pro |
+| `get_institutions` | 13F holders for a company, with weight and shares. | Pro |
+| `get_institutions_leaderboards` | Market-wide leaderboards (top AUM, most active). | Pro |
+| `get_ownership` | Unified ownership: Form 4 + 13F + 13D/G combined. | Pro |
+| `search_institutions` | Search 13F institutional investors by name. | Pro |
 
-### Market-wide, calendars and scanners (20)
+### Cash & capital (7)
 
-| Tool | What it returns | Needs a Pro API key |
+| Tool | What it returns | Access |
 |---|---|---|
-| `get_top_movers` | Top gainers, losers or most active, by session | Yes |
-| `get_market_news` | Latest market-wide news | Yes |
-| `get_market_breadth` | Advance/decline, percent above 50/200-day averages, new highs and lows | Yes |
-| `get_trading_halts` | Securities currently halted on Nasdaq, NYSE and NYSE American | Yes |
-| `get_earnings_calendar` | Earnings releases between two dates | Yes |
-| `get_post_earnings_movers` | Stocks that moved after earnings on a date | Yes |
-| `get_economic_calendar` | Scheduled economic events (CPI, FOMC, jobs, GDP) | Yes |
-| `screen_companies` | Screen by price, volume, float, market cap, cash runway, exchange and more | Yes |
-| `get_premarket_scanner` | Live premarket gainers and losers with RVOL, float, short interest and dilution flags | Yes |
-| `get_premarket_scan_history` | Market-wide premarket volume and RVOL for a past date | Yes |
-| `get_rvol_history` | Daily relative volume by trading session for a ticker | Yes |
-| `get_intraday_bars` | 1 to 60-minute OHLCV candles | Yes |
-| `get_volume_profile` | Volume by price level for one day, with point of control and value area | Yes |
-| `get_accumulation_snapshot` | Session VWAP, volume above and below VWAP, estimated buy vs sell volume | Yes |
-| `get_upcoming_reverse_splits` | Reverse splits taking effect soon | Yes |
-| `get_reverse_splits_list` | Upcoming, recent, approved, vote-pending and cancelled reverse splits | Yes |
-| `get_reverse_split_lifecycle` | A company's reverse-split history tracked from its SEC filings | Yes |
-| `get_reverse_split_authority` | Companies whose board can still effect a reverse split without a new vote | Yes |
-| `get_ended_reverse_splits` | Reverse splits that ended without taking effect | Yes |
-| `get_recent_uplistings` | OTC-to-exchange uplistings recorded by FINRA | Yes |
+| `get_cash_history` | 10 years of quarterly cash from XBRL filings. | Pro |
+| `get_cash_position` | AI cash model: anchor, burn rate, and runway. | Pro |
+| `get_cash_runway_calendar` | Companies projected to run out of cash in a window. | Pro |
+| `get_ipo_lockup` | IPO lock-up terms from the final prospectus: who is bound, the stated length, computed expiry dates, early-release clauses and any 8-K waivers seen. | Pro |
+| `get_split_history` | Forward/reverse split history with dates and ratios. | Pro, or free tier (hosted) |
+| `get_split_performance` | Price move in the days after each executed split, one call (Pro). | Pro |
+| `screen_must_raise` | Companies with imminent capital-raise needs by runway. | Pro |
 
-### Signal8 Academy (no API key) (3)
+### Dilution (Signal8 Pro) (11)
 
-| Tool | What it returns | Needs a Pro API key |
+| Tool | What it returns | Access |
 |---|---|---|
-| `search_learn_guides` | Search plain-English guides on dilution, SEC filings and market structure | No |
-| `get_learn_guide` | One guide as Markdown | No |
-| `define_term` | Glossary definition of a market or SEC term | No |
+| `get_baby_shelf_capacity` | SEC Form S-3 I.B.6 raisable-now shelf capacity. | Pro |
+| `get_dilution_coverage` | Whether a ticker is covered, how fresh, and why not. | Pro |
+| `get_dilution_coverage_list` | Every covered company and when each analysis was last rebuilt. | Pro |
+| `get_dilution_history` | Shares-outstanding and cash series with offerings. | Pro |
+| `get_dilution_instruments` | One instrument family's rows with SEC citations. | Pro |
+| `get_dilution_performance` | Stock performance after dilution events. | Pro |
+| `get_dilution_risk` | Dilution pressure score, levels, and driver breakdown. | Pro |
+| `get_dilution_snapshot` | Summary totals, cash position, float, and provenance. | Pro, or free tier (hosted) |
+| `get_offering_statistics` | Median discount and returns by deal type, year and placement agent. | Pro |
+| `get_stock_offerings` | Offerings across companies with discount and returns after the deal; delayed preview without Pro. | Pro |
+| `get_underwriter_stats` | Underwriter and placement-agent deal stats; deal list and pipeline rows Pro. | Pro |
+
+### Compliance & listing (12)
+
+| Tool | What it returns | Access |
+|---|---|---|
+| `get_compliance` | Full Nasdaq/NYSE compliance-rules evaluation. | Pro |
+| `get_delisting_determinations` | Market-wide Staff Delisting Determinations, filterable by the computed hearing request deadline. | Pro |
+| `get_distress_watch` | One day's listing distress: scheduled suspensions, delisting determinations and hearings, new deficiencies, bankruptcies, regained compliance and exchange removals. | Pro |
+| `get_domicile_history` | Where a company is incorporated and every domicile move on record: stated by its own filing with the stage and the sentence that states it, or observed from its filing covers. | Pro |
+| `get_domicile_moves` | Market-wide log of companies whose own filings state a proposed, approved or completed domicile move to any jurisdiction, US states included, filterable by destination, origin and stage. | Pro |
+| `get_listing_events` | Listing event history for one company or market-wide: deficiency notices, delisting determinations, hearings, Panel decisions, suspensions, regained compliance and Form 25 removals, each with its source filing. | Pro |
+| `get_listing_notices` | A company's deficiency and delisting notices from SEC filings, with Staff Delisting Determination hearing facts. | Pro |
+| `get_offshore_domicile_moves` | Companies whose own filings state a proposed, approved or completed move of their domicile into an offshore jurisdiction, with the evidence and whether a reverse split is on record. | Pro |
+| `get_pending_suspension_list` | Nasdaq's pending suspension and delisting list as last read, with recent changes. | Pro |
+| `get_recently_delisted` | Securities removed or suspended from US exchanges in the last 30/60/90 days, reason on record. | Pro |
+| `get_ssr_list` | Stocks under the SEC Rule 201 short sale restriction today and carried over from the last session. | Pro |
+| `screen_listing_risk` | Screen stocks by listing risk: open deficiencies, deadlines and hearing deadlines within N days, pending suspension, reverse split needed or near the cap. | Pro |
+
+### Screeners (1)
+
+| Tool | What it returns | Access |
+|---|---|---|
+| `screen_companies` | Screen by price, volume, runway, float, market cap, more. | Pro |
+
+### Premarket & RVOL (4)
+
+| Tool | What it returns | Access |
+|---|---|---|
+| `get_live_rvol` | RVOL right now, as the company page and Terminal show it. | Pro |
+| `get_premarket_scan_history` | Market-wide premarket scan for one past trade date. | Pro |
+| `get_premarket_scanner` | Live premarket board: gap, RVOL, float, squeeze score. | Pro, or free tier (hosted) |
+| `get_rvol_history` | Session RVOL series; as-of cutoffs for time-of-day RVOL. | Pro |
+
+### ETFs (1)
+
+| Tool | What it returns | Access |
+|---|---|---|
+| `get_etf_bundle` | Aggregated ETF data: profile, holdings, sectors, perf. | Pro |
+
+### Congress & politicians (18)
+
+| Tool | What it returns | Access |
+|---|---|---|
+| `get_political_sector_rotation` | Sectors politicians have been trading over a window. | Pro |
+| `get_politician_activity` | Activity metrics by period (30d/90d/1y/all). | Pro |
+| `get_politician_committees` | Committee assignments for a politician. | Pro |
+| `get_politician_detail` | Full profile: party, state, chamber, trade stats. | Pro |
+| `get_politician_disclosures` | Per-disclosure trade feed with an exactly-once polling cursor. | Pro |
+| `get_politician_late_filers` | Late-filing violations (disclosed >45 days late). | Pro |
+| `get_politician_pnl` | Estimated realized + unrealized trading P&L. | Pro |
+| `get_politician_recent_trades` | Recent STOCK Act trades across all politicians. | Pro |
+| `get_politician_roles` | Committee leadership roles (Chair, Ranking Member). | Pro |
+| `get_politician_scorecard` | Top/bottom 5 by estimated 90-day P&L, SPY benchmark, card image. | Pro |
+| `get_politician_transactions` | Paginated STOCK Act trade history for a politician. | Pro |
+| `get_politician_votes` | Congressional voting records for a politician. | Pro |
+| `get_politicians` | List/search politicians with STOCK Act disclosures. | Pro |
+| `get_politicians_most_active` | Most active congressional traders by count. | Pro |
+| `get_politicians_pnl_leaderboard` | Rank politicians by estimated trading P&L. | Pro |
+| `get_recent_congressional_votes` | Recent roll-call votes across all members. | Pro |
+| `get_recently_sponsored_bills` | Most recently introduced bills across sponsors. | Pro |
+| `get_senate_trades_by_ticker` | Reverse lookup: who traded a given ticker. | Pro |
+
+### Campaign finance & policy (6)
+
+| Tool | What it returns | Access |
+|---|---|---|
+| `get_donor_aggregates` | Market-wide campaign-finance rollups for a cycle. | Pro |
+| `get_policy_events` | Mirrored executive orders from the Federal Register. | Pro |
+| `get_policy_trade_leaderboard` | Rank politicians by trades near executive orders. | Pro |
+| `get_policy_trade_overlap` | A politician's trades near policy events. | Pro |
+| `get_politician_donor_summary` | Donor summary: cycle totals and top donors. | Pro |
+| `get_politician_donors` | Campaign donors (individuals + PACs) for a politician. | Pro |
+
+### Signal8 Academy (free, no key) (3)
+
+| Tool | What it returns | Access |
+|---|---|---|
+| `define_term` | Glossary definition for a term, alias or slug. | No API key |
+| `get_learn_guide` | One Academy guide as Markdown, with related guides and terms. | No API key |
+| `search_learn_guides` | Search the Academy's plain-English guides by keyword. | No API key |
 
 ## How it compares
 
