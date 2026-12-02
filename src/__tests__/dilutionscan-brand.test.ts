@@ -7,7 +7,7 @@
  *     ship a smaller product)
  *   - the brand exposes EXACTLY that list, one prompt, and no resources (a
  *     resource read would bypass the Pro gate)
- *   - the Signal8 brand is untouched (same 108 tools, resources, prompts)
+ *   - the Signal8 brand is untouched (same tools, resources, prompts)
  *   - end to end over a real MCP client: identity, tools/list, and that a free
  *     caller's tool call returns the Pro denial WITHOUT reaching the data route
  *   - copy rules: no em dashes in DilutionScan-facing text; the instructions and

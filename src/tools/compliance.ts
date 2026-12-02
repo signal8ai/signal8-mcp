@@ -232,6 +232,44 @@ export function registerComplianceTools(server: McpServer, client: Signal8ApiCli
     },
   );
 
+  // get_domicile_moves (2026-12-02): GET /domicile/moves, the market-wide log of stated moves to ANY jurisdiction.
+  server.registerTool(
+    'get_domicile_moves',
+    {
+      title: 'Get Domicile Moves (Market-Wide Reincorporation Log)',
+      description:
+        'Every company whose own SEC filings state a proposed, approved or completed move of its domicile ' +
+        '(reincorporation, redomestication, continuation) to ANY jurisdiction, US states included (for example ' +
+        'Delaware to Nevada, Cayman Islands to British Virgin Islands, Nevada to Cayman Islands), filed in the last ' +
+        '400 days, newest first, one row per company (its newest move): ticker, companyName, stage, from / to (code ' +
+        'and name), on, filedOn, effectiveDateStated, evidence (from the filing, verbatim; an ellipsis marks a cut), ' +
+        'accession, formType, filingUrl, intoOffshore, reverseSplitOnRecord and reverseSplitFirstSeenOn. Filter with ' +
+        'to and from (comma-separated: a jurisdiction such as cayman, bvi, bermuda, NV, Delaware, an EDGAR code, or ' +
+        'offshore / us / non_us) and stage (proposed, approved, completed). total is the number of matching rows ' +
+        'before limit. Only moves the company states are listed; a change seen only on filing covers is on that ' +
+        'company\'s get_domicile_history, not here. For one company\'s full log use get_domicile_history. A company ' +
+        'absent from the list is not a finding that it has not moved, and a move says nothing about any future ' +
+        'corporate action.',
+      inputSchema: z.object({
+        to: z.string().max(400).optional().describe('Destination filter, comma-separated (e.g. "offshore", "NV,DE", "bvi")'),
+        from: z.string().max(400).optional().describe('Origin filter, comma-separated (e.g. "us", "cayman")'),
+        stage: z.string().max(60).optional().describe('proposed, approved, completed (comma-separated); default all three'),
+        view: z.enum(['all', 'no_split']).optional().describe('all (default) or no_split (no reverse split on record in 365 days)'),
+        limit: z.number().int().min(1).max(500).optional().describe('Max rows (default 200)'),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ to, from, stage, view, limit }) => {
+      const params: Record<string, string> = {};
+      if (to !== undefined) params.to = to;
+      if (from !== undefined) params.from = from;
+      if (stage !== undefined) params.stage = stage;
+      if (view !== undefined) params.view = view;
+      if (limit !== undefined) params.limit = String(limit);
+      return toolHandler(() => client.get('/domicile/moves', params));
+    },
+  );
+
   // get_listing_notices (2026-11-26): GET /compliance/:ticker/deficiencies, the
   // same notices the company Compliance card renders. Replaces the disabled
   // get_deficiencies below (the table it read is populated since 2026-10).

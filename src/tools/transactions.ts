@@ -154,7 +154,7 @@ export function registerTransactionsTools(server: McpServer, client: Signal8ApiC
         'from the offer price on the offer day, after 10, 30 and 90 days and to the latest close, each as `pct` ' +
         '(percent) with a `reason` when not measured (for example `not_yet` when the window has not passed, ' +
         '`not_share_sale` for a note or other non-share deal). Filter by deal type, date range, ticker or company ' +
-        'text, placement agent (`agent`, a name or slug), discount bucket and view; sort by date, size, price, ' +
+        'text (`query`, or `ticker`), placement agent (`agent`, a name or slug), discount bucket and view; sort by date, size, price, ' +
         'discount or any return window. `summary` gives the count and median of each return over the matched ' +
         'deals, each with the number measured. Without Signal8 Pro the result is a delayed preview: the 10 most ' +
         'recent deals at least 14 days old (within the selected deal types when `dealType` is set), with ' +
@@ -171,6 +171,11 @@ export function registerTransactionsTools(server: McpServer, client: Signal8ApiC
         from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('Earliest deal date, YYYY-MM-DD.'),
         to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('Latest deal date, YYYY-MM-DD.'),
         query: z.string().max(80).optional().describe('Ticker or company-name text (e.g. "NSPR").'),
+        ticker: z
+          .string()
+          .max(80)
+          .optional()
+          .describe('Same as `query`, for callers that pass a ticker under this name. `query` wins when both are set.'),
         agent: z
           .string()
           .max(120)
@@ -189,16 +194,20 @@ export function registerTransactionsTools(server: McpServer, client: Signal8ApiC
         nonCash: z.boolean().optional().describe('Include non-cash events (default false).'),
         limit: z.number().int().min(1).max(MAX_LIMIT).optional().describe(`Deals returned (default ${DEFAULT_LIMIT}).`),
         offset: z.number().int().min(0).optional().describe('Deals to skip, for paging.'),
-      }),
+      })
+      // Strict: an unknown argument is an InvalidParams error. A non-strict object dropped
+      // it silently, so a misnamed filter returned the WHOLE catalog as if it were filtered.
+      .strict(),
       annotations: { readOnlyHint: true },
     },
-    async ({ dealType, from, to, query, agent, discount, view, sort, dir, nonCash, limit, offset }) =>
+    async ({ dealType, from, to, query, ticker, agent, discount, view, sort, dir, nonCash, limit, offset }) =>
       toolHandler(async () => {
         const params: Record<string, string> = { limit: String(limit ?? DEFAULT_LIMIT), offset: String(offset ?? 0) };
         if (dealType && dealType.length > 0) params.dealType = dealType.join(',');
         if (from) params.from = from;
         if (to) params.to = to;
-        if (query && query.trim() !== '') params.q = query.trim();
+        const text = query && query.trim() !== '' ? query.trim() : (ticker ?? '').trim();
+        if (text !== '') params.q = text;
         if (discount && discount.length > 0) params.discount = discount.join(',');
         if (view) params.view = view;
         if (sort) params.sort = sort;
@@ -249,7 +258,9 @@ export function registerTransactionsTools(server: McpServer, client: Signal8ApiC
           .max(MAX_LIMIT)
           .optional()
           .describe(`With agents: firms returned, most deals first (default ${DEFAULT_LIMIT}).`),
-      }),
+      })
+      // Strict, as above: `ticker` here would otherwise return the catalog-wide statistics.
+      .strict(),
       annotations: { readOnlyHint: true },
     },
     async ({ agent, agents, limit }) =>

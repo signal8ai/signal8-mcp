@@ -89,6 +89,22 @@ describe('transactions tools', () => {
     expect(server.tools.map((t) => t.name)).toEqual(['get_stock_offerings', 'get_offering_statistics']);
   });
 
+  it('accepts `ticker` as the same filter as `query`, and `query` wins when both are set', async () => {
+    await call(offerings, { ticker: ' NSPR ' });
+    expect(get).toHaveBeenLastCalledWith('/transactions', { limit: '25', offset: '0', q: 'NSPR' });
+    await call(offerings, { query: 'inspire', ticker: 'NSPR' });
+    expect(get).toHaveBeenLastCalledWith('/transactions', { limit: '25', offset: '0', q: 'inspire' });
+  });
+
+  it('rejects an unknown argument instead of dropping it (a dropped filter returned the whole catalog)', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const schemaOf = (t: CapturedTool) => (t.config as any).inputSchema;
+    expect(schemaOf(offerings).safeParse({ symbol: 'NSPR' }).success).toBe(false);
+    expect(schemaOf(offerings).safeParse({ ticker: 'NSPR' }).success).toBe(true);
+    expect(schemaOf(stats).safeParse({ ticker: 'NSPR' }).success).toBe(false);
+    expect(schemaOf(stats).safeParse({ agent: 'Maxim' }).success).toBe(true);
+  });
+
   it('maps filters onto the route params and passes the preview meta through', async () => {
     const out = await call(offerings, { dealType: ['public', 'registered_direct'], from: '2026-01-01', query: ' nspr ', discount: ['deep'], sort: 'd10', dir: 'asc', nonCash: true, limit: 5 });
     expect(get).toHaveBeenCalledWith('/transactions', {

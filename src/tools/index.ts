@@ -2,24 +2,13 @@
  * Signal8 MCP Tools Registry
  *
  * Registers the live Signal8 MCP tools on the server, organized by domain.
- * 108 tools are exposed at runtime. The imported register* functions contain
- * 115 active server.registerTool() calls (further calls in these files are
- * block-commented out behind rights/data gates and are NOT counted); of those
- * 115, 7 are suppressed by the DISABLED_TOOLS set in registerAllTools(), leaving
- * 108. (The extractions/macro files are not imported at all.)
- *
- * ⚠️ This count is hand-maintained and HAD DRIFTED — it read "90 exposed / 97
- * active" while the measured values were 92 / 99 (corrected 2026-09-07, when the
- * 7 dilution tools took it to 99 / 106; re-measured 2026-09-14 at 101 / 108 when
- * the 2 social-calendar tools landed; 102 / 109 with get_politician_disclosures, which
- * did not update this line; 104 / 111 on 2026-10-04 with get_filing_documents and
- * get_filing_structured; 107 / 114 on 2026-10-08 with the 3 Academy tools; 108 / 115
- * on 2026-10-09 with get_politician_scorecard; the integration test pins the runtime
- * count and was already at 109 before get_reverse_splits_list made it 110 on
- * 2026-11-02; get_split_performance made it 111 and get_ended_reverse_splits +
- * get_reverse_split_authority 113 on 2026-11-03). Derive it rather than trusting the prose:
- * strip block comments from each imported tools file, count `server.registerTool(`
- * occurrences, and subtract the DISABLED_TOOLS entries.
+ * The exposed count is NOT written here (it drifted every time a tool landed).
+ * It is pinned in one place, `registers exactly N tools` in
+ * __tests__/tools-integration.test.ts, and every public surface (the /mcp
+ * pages, llms.txt, the Markdown views, this package's README) reads it from
+ * frontend/lib/mcp/tool-catalog.generated.json, which
+ * scripts/mcp/generate-tool-catalog.ts (`npm run mcp:catalog`) writes from this
+ * registry. Re-run that script after adding or removing a tool.
  *
  * Domains:
  * - Companies: search_companies, get_company_bundle, get_company_profile
@@ -127,9 +116,9 @@ import { registerStreamTools } from './streams.js';
 import { withFreeTasterScope } from '../free-taster.js';
 
 /**
- * Register the live Signal8 MCP tools on the server (107 exposed at runtime:
- * 114 active server.registerTool() calls in the imported files minus the
- * 7-entry DISABLED_TOOLS set below).
+ * Register the live Signal8 MCP tools on the server (every active
+ * server.registerTool() call in the imported files minus the DISABLED_TOOLS set
+ * below; the count is pinned by the integration test, see the file header).
  *
  * Each tool wraps a `/api/v1/` endpoint with:
  * - Zod input validation

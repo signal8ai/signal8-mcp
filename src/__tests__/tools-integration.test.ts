@@ -1,7 +1,7 @@
 /**
  * MCP Server Integration Tests
  *
- * Verifies that all 108 tools, 4 prompts, and 5 resources are registered
+ * Verifies that all tools in EXPECTED_TOOLS, 4 prompts, and 5 resources are registered
  * correctly with proper metadata, annotations, and handler behavior.
  */
 
@@ -41,6 +41,7 @@ const EXPECTED_TOOLS = [
   'get_delisting_determinations',
   'get_distress_watch',
   'get_domicile_history',
+  'get_domicile_moves',
   'get_ssr_list',
   'get_dilution_coverage',
   'get_dilution_coverage_list',
@@ -195,8 +196,8 @@ beforeAll(() => {
 /* ── Tool registration ────────────────────────────────────────────── */
 
 describe('tool registration', () => {
-  it('registers exactly 131 tools', () => {
-    expect(server.tools).toHaveLength(131);
+  it('registers exactly 132 tools', () => {
+    expect(server.tools).toHaveLength(132);
   });
 
   it.each(EXPECTED_TOOLS)('registers tool: %s', (name) => {

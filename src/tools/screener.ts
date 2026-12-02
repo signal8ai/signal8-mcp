@@ -74,11 +74,26 @@ export function registerScreenerTools(server: McpServer, client: Signal8ApiClien
         '(TTM cash dividends with an ex-date in the last 365 days / current price, %), nextExDate, ' +
         'lastExDate: null = not measured or not a payer, not 0%. listingMarket: "exchange" / "otc", ' +
         'null = unknown. Each row carries live trading-halt status (halted/haltCode/haltedAt; false/null ' +
-        'when trading normally); excludeHalted=true drops currently-halted tickers.',
+        'when trading normally); excludeHalted=true drops currently-halted tickers. Where a company is ' +
+        'INCORPORATED: domicile filters by jurisdiction of incorporation (e.g. "cayman", "bvi", "offshore", ' +
+        '"E9", "Hong Kong"), and each row carries incorporation {code, label, group, offshore, usState, ' +
+        'source} from the same resolver as get_domicile_history (the company\'s own newer annual cover or ' +
+        'quoted completed move wins over a stale EDGAR record). incorporation null = not measured, never ' +
+        '"US"; a company left out of a domicile screen because it is not measured is not a finding that it ' +
+        'is incorporated elsewhere. For a company\'s domicile moves use get_domicile_history; for companies ' +
+        'moving offshore use get_offshore_domicile_moves; for every company that moved anywhere use get_domicile_moves.',
       inputSchema: z.object({
         // Text / enum filters
         country: z.enum(['US', 'CA', 'all']).optional().describe(
-          'Company universe by issuer domicile: "US" (default), "CA" (Canadian companies via their US-OTC/US cross-listings), or "all"',
+          'Listing universe: "US" (default; US-listed companies, including foreign-incorporated ones such as ' +
+          'Cayman holding companies), "CA" (Canadian companies via their US-OTC/US cross-listings), or "all". ' +
+          'This is NOT where a company is incorporated: use domicile for that',
+        ),
+        domicile: z.string().max(400).optional().describe(
+          'Jurisdiction of incorporation, comma-separated, any match: a group (cayman, bvi, nevada, delaware, ' +
+          'bermuda, marshall_islands), a keyword (offshore = Cayman/BVI/Bermuda/Marshall Islands and similar; ' +
+          'us = any US state; non_us = any non-US jurisdiction; not_measured), an EDGAR code (E9 Cayman, D8 BVI, ' +
+          'K3 Hong Kong, NV) or a jurisdiction name ("Hong Kong", "Israel"). Example: "cayman,bvi"',
         ),
         industry: z.string().optional().describe(
           'Filter by company industry (exact match, e.g. "Biotechnology", "Software")',
