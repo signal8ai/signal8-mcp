@@ -96,7 +96,11 @@ export function registerCompanyTools(server: McpServer, client: Signal8ApiClient
         'issuer\'s statement date; "checked" = when it was last confirmed against a vendor; "none" = date not recorded) and a ' +
         'vendor-free `sharesOutstandingSource`. The count is only meaningful with its date. A null count means not measured; it does not mean zero. ' +
         '`cik: null` is a foreign issuer listed on US OTC that files nothing with the SEC (e.g. PGPHF): name, exchange ' +
-        'and country come from reference data and every field Signal8 lacks is null.',
+        'and country come from reference data and every field Signal8 lacks is null. ' +
+        '`country` / `businessCountry` {code, label} = where the company is HEADQUARTERED; `incorporation` ' +
+        '{code, label, group, offshore, usState, source} = where it is INCORPORATED (same resolver as ' +
+        'get_domicile_history). They often differ (JEM: headquarters Hong Kong, incorporated Cayman). ' +
+        'Null = not measured, never "US".',
       inputSchema: z.object({
         ticker: companyIdSchema,
       }),

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.2] - 2026-12-03
+
+### Added
+- **`screen_companies`**: `businessCountry` filter, for where a company is headquartered rather than where it is
+  incorporated (an ISO code such as HK or MY, a country name such as "Hong Kong", non_us or not_measured), and a
+  `businessCountry {code, label}` field on every row. Combine it with `domicile` for, e.g., Cayman companies run
+  from Hong Kong.
+- **`get_company_profile`**: `businessCountry` (headquarters) and `incorporation` (where the company is
+  incorporated, the same reading as `get_domicile_history`). Null means not measured.
+
 ## [0.24.1] - 2026-12-02
 
 ### Added
