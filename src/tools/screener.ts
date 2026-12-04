@@ -82,7 +82,9 @@ export function registerScreenerTools(server: McpServer, client: Signal8ApiClien
         '"US"; a company left out of a domicile screen because it is not measured is not a finding that it ' +
         'is incorporated elsewhere. Where a company is HEADQUARTERED (where it operates; a Cayman holding ' +
         'company run from Hong Kong is HK here): businessCountry filters by headquarters country (e.g. "HK", ' +
-        '"Malaysia", "CN,HK", "non_us"), and each row carries businessCountry {code, label}; null = not ' +
+        '"Malaysia", "CN,HK", "non_us"), and each row carries businessCountry {code, label, source} (source ' +
+        '"company_profile", or "sec_address" = the address the company files with the SEC when the profile has ' +
+        'none; a foreign company\'s US address is never used); null = not ' +
         'measured. Use businessCountry for "Hong Kong / Malaysian / Chinese companies" and domicile for ' +
         '"companies incorporated in Cayman". For a company\'s domicile moves use get_domicile_history; for companies ' +
         'moving offshore use get_offshore_domicile_moves; for every company that moved anywhere use get_domicile_moves.',
