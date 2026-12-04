@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.2] - 2026-12-03
+
+### Added
+- **`screen_companies`**: `businessCountry` filter, for where a company is headquartered rather than where it is
+  incorporated (an ISO code such as HK or MY, a country name such as "Hong Kong", non_us or not_measured), and a
+  `businessCountry {code, label}` field on every row. Combine it with `domicile` for, e.g., Cayman companies run
+  from Hong Kong.
+- **`get_company_profile`**: `businessCountry` (headquarters) and `incorporation` (where the company is
+  incorporated, the same reading as `get_domicile_history`). Null means not measured.
+
+## [0.24.1] - 2026-12-02
+
+### Added
+- **`get_domicile_moves`**: the market-wide log of companies whose own SEC filings state a proposed, approved or
+  completed move of their domicile to any jurisdiction, US states included (Delaware to Nevada as well as Cayman
+  Islands to British Virgin Islands), filed in the last 400 days, one row per company with the quoted evidence and
+  the filing link. Filters: `to`, `from` (a jurisdiction such as cayman, bvi, NV, Delaware, an EDGAR code, or
+  offshore / us / non_us), `stage`, `view`.
+- **`screen_companies`**: `domicile` filter (where a company is incorporated: a jurisdiction, offshore, us, non_us,
+  not_measured) and an `incorporation` field on every row.
+
+### Changed
+- Domicile evidence quotes no longer start or end mid-word; a cut is marked with an ellipsis.
+- `get_stock_offerings` accepts `ticker` as an alias of `query` and rejects unknown arguments instead of ignoring
+  them (a misnamed filter used to return the whole catalog).
+- README tool table regenerated (132 tools).
+
 ## [0.24.0] - 2026-12-01
 
 ### Added

@@ -80,7 +80,11 @@ export function registerScreenerTools(server: McpServer, client: Signal8ApiClien
         'source} from the same resolver as get_domicile_history (the company\'s own newer annual cover or ' +
         'quoted completed move wins over a stale EDGAR record). incorporation null = not measured, never ' +
         '"US"; a company left out of a domicile screen because it is not measured is not a finding that it ' +
-        'is incorporated elsewhere. For a company\'s domicile moves use get_domicile_history; for companies ' +
+        'is incorporated elsewhere. Where a company is HEADQUARTERED (where it operates; a Cayman holding ' +
+        'company run from Hong Kong is HK here): businessCountry filters by headquarters country (e.g. "HK", ' +
+        '"Malaysia", "CN,HK", "non_us"), and each row carries businessCountry {code, label}; null = not ' +
+        'measured. Use businessCountry for "Hong Kong / Malaysian / Chinese companies" and domicile for ' +
+        '"companies incorporated in Cayman". For a company\'s domicile moves use get_domicile_history; for companies ' +
         'moving offshore use get_offshore_domicile_moves; for every company that moved anywhere use get_domicile_moves.',
       inputSchema: z.object({
         // Text / enum filters
@@ -94,6 +98,11 @@ export function registerScreenerTools(server: McpServer, client: Signal8ApiClien
           'bermuda, marshall_islands), a keyword (offshore = Cayman/BVI/Bermuda/Marshall Islands and similar; ' +
           'us = any US state; non_us = any non-US jurisdiction; not_measured), an EDGAR code (E9 Cayman, D8 BVI, ' +
           'K3 Hong Kong, NV) or a jurisdiction name ("Hong Kong", "Israel"). Example: "cayman,bvi"',
+        ),
+        businessCountry: z.string().max(400).optional().describe(
+          'Headquarters country (where the company operates, NOT where it is incorporated), comma-separated, ' +
+          'any match: an ISO code (HK, CN, MY, SG, IL, US) or a country name ("Hong Kong", "Malaysia"), or ' +
+          'non_us / not_measured. Example: "HK,MY". Combine with domicile for e.g. Cayman companies run from Hong Kong',
         ),
         industry: z.string().optional().describe(
           'Filter by company industry (exact match, e.g. "Biotechnology", "Software")',
