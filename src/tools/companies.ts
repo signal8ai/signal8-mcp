@@ -97,7 +97,8 @@ export function registerCompanyTools(server: McpServer, client: Signal8ApiClient
         'vendor-free `sharesOutstandingSource`. The count is only meaningful with its date. A null count means not measured; it does not mean zero. ' +
         '`cik: null` is a foreign issuer listed on US OTC that files nothing with the SEC (e.g. PGPHF): name, exchange ' +
         'and country come from reference data and every field Signal8 lacks is null. ' +
-        '`country` / `businessCountry` {code, label} = where the company is HEADQUARTERED; `incorporation` ' +
+        '`country` / `businessCountry` {code, label, source} = where the company is HEADQUARTERED (source ' +
+        '"company_profile", else "sec_address" from the address it files with the SEC); `incorporation` ' +
         '{code, label, group, offshore, usState, source} = where it is INCORPORATED (same resolver as ' +
         'get_domicile_history). They often differ (JEM: headquarters Hong Kong, incorporated Cayman). ' +
         'Null = not measured, never "US".',

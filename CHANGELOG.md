@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.3] - 2026-12-04
+
+### Changed
+- **`screen_companies`** and **`get_company_profile`**: `businessCountry` now also carries `source`. It is
+  `company_profile`, or `sec_address` when the company profile has no headquarters country and it comes from the
+  address the company files with the SEC. A foreign company's US address (often an agent's office) is never used.
+  More companies now have a headquarters country.
+
 ## [0.24.2] - 2026-12-03
 
 ### Added
