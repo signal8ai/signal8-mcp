@@ -33,7 +33,9 @@ export function registerPremarketTools(server: McpServer, client: Signal8ApiClie
       description:
         'Get the per-day relative-volume (RVOL) time series for a ticker, bucketed by ' +
         'trading session (premarket 04:00-09:30 ET, regular 09:30-16:00, afterhours ' +
-        "16:00-20:00, or all four). Each day's RVOL compares that session's volume to a " +
+        "16:00-20:00, or all = the whole 04:00-20:00 day). Premarket keeps its 04:00 ET start: overnight trading " +
+        '(21:00 to 04:00 ET, from 2026-12-07) is not counted as premarket volume. ' +
+        "Each day's RVOL compares that session's volume to a " +
         'trailing same-session baseline (30 trading days by default, configurable via ' +
         '"baselineDays"), so premarket volume is judged against premarket history (not a ' +
         'stale full-day figure); the series shows unusual premarket / session volume surges ' +
@@ -53,7 +55,7 @@ export function registerPremarketTools(server: McpServer, client: Signal8ApiClie
         session: z
           .enum(['premarket', 'regular', 'afterhours', 'all'])
           .optional()
-          .describe('One session bucket; unset returns all four sessions.'),
+          .describe('One session bucket ("all" = the whole 04:00-20:00 ET day); unset returns all four buckets (premarket, regular, afterhours, all).'),
         days: z
           .number()
           .int()
@@ -130,7 +132,8 @@ export function registerPremarketTools(server: McpServer, client: Signal8ApiClie
         'and "avgVolume30d". Every RVOL carries its "label" and a "note" naming its ' +
         'denominator; RVOL·TOD and RVOL·D differ by orders of magnitude early in the morning ' +
         'and are not interchangeable. "found": false means no live row for the ticker. Null ' +
-        'means not measured, never zero volume.',
+        'means not measured, never zero volume. Pre-market figures keep their 04:00 ET basis: ' +
+        'overnight trading (21:00 to 04:00 ET) is not counted as pre-market volume.',
       inputSchema: z.object({
         ticker: companyIdSchema,
       }).shape,
@@ -149,6 +152,11 @@ export function registerPremarketTools(server: McpServer, client: Signal8ApiClie
         'Get the live premarket scanner board (premarket small-cap runners): top premarket gainers ' +
         'and losers by absolute gap %, each row enriched with rvol, marketCap, floatShares, short ' +
         'interest, dilution and news/catalyst flags. Off-hours it falls back to the last session. ' +
+        'meta.session is the basis the rows were ranked on (premarket gap or regular close-to-close), ' +
+        'meta.sessionDate the ET trade date those moves belong to, meta.marketSession the session ' +
+        'trading now, and meta.stale true when the board is not the current session (e.g. read during ' +
+        'the overnight session, 9:00 PM to 4:00 AM ET); it is then that date\'s board, not current ' +
+        'moves. ' +
         'includePennyStocks=true includes sub-$1 names. Float: floatShares is the measured point ' +
         'float (null on a withheld dilution-snapshot row, which then carries "floatEstimate" ' +
         '{shares, bound: "point" | "ceiling" | "floor", basis}). A point estimate is a number with ' +

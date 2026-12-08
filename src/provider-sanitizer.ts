@@ -48,6 +48,9 @@ export const PROVIDER_VALUES: ReadonlySet<string> = new Set<string>([
   'nasdaqtrader', 'nasdaq trader', 'nasdaqtrader.com',
   'interactive brokers', 'ibkr',
   'fmp-quote',
+  // added 2026-12-03 (OTC tier reference data trial)
+  'vianexus', 'via nexus', 'vianexus.com', 'blueskyapi', 'blueskyapi.com',
+  'blue-sky data platform', 'exchange data international',
 ]);
 
 /**
@@ -65,7 +68,7 @@ const TICKER_KEY_RE = /ticker|symbol/i;
 
 /** Provider API / CDN hosts that must never leak through a URL value. */
 export const PROVIDER_DOMAIN_RE =
-  /(?:^|[/.@])(?:financialmodelingprep\.com|polygon\.io|massive\.com|sec-api\.io|databento\.com|coingecko\.com|newsquawk\.com|nasdaqtrader\.com)\b/i;
+  /(?:^|[/.@])(?:financialmodelingprep\.com|polygon\.io|massive\.com|sec-api\.io|databento\.com|coingecko\.com|newsquawk\.com|nasdaqtrader\.com|vianexus\.com|blueskyapi\.com)\b/i;
 
 /**
  * A press release's synthetic corpus id names the release vendor (2026-11-21:

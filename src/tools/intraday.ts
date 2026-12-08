@@ -29,8 +29,8 @@ export function registerIntradayTools(server: McpServer, client: Signal8ApiClien
       description:
         'Get intraday OHLCV candles at 1, 5, 15, 30 or 60-minute resolution for intraday price action, ' +
         'volume patterns and short-term technical analysis. Each bar has open, high, low, close and ' +
-        'volume. `extended: true` includes premarket (04:00 to 09:30 ET) and after-hours (16:00 to 20:00 ' +
-        'ET) bars.',
+        'volume. `extended: true` includes overnight (21:00 the previous evening to 04:00 ET, Sunday to ' +
+        'Thursday nights), premarket (04:00 to 09:30 ET) and after-hours (16:00 to 20:00 ET) bars.',
       inputSchema: z.object({
         ticker: companyIdSchema,
         resolution: z
@@ -45,8 +45,12 @@ export function registerIntradayTools(server: McpServer, client: Signal8ApiClien
           .boolean()
           .optional()
           .describe(
-            'Include extended-hours bars (premarket 04:00–09:30 ET and after-hours ' +
-            '16:00–20:00 ET). Works at every resolution; bars are anchored at 04:00 ET.',
+            'Include extended-hours bars: overnight (21:00 ET the previous evening to 04:00 ET), ' +
+            'premarket (04:00 to 09:30 ET) and after-hours (16:00 to 20:00 ET), so one trade date ' +
+            'spans 21:00 the evening before to 20:00. Works at every resolution; bars are anchored at ' +
+            'the trade date\'s 21:00 ET overnight start (04:00 ET for trade dates before 2026-12-07, ' +
+            'when there was no overnight session). ' +
+            'Overnight bars are thin (often under 1% of daily volume, wide spreads).',
           ),
       }),
       annotations: { readOnlyHint: true },

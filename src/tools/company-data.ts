@@ -3,6 +3,7 @@
  *
  * 14 per-company data tools covering market data, fundamentals, and research:
  * - Market: get_quote, get_market_metrics, get_short_interest, get_float, get_historical_prices, get_stock_price_change
+ * - Borrow: get_borrow_history (daily snapshot of one broker's shortable-stock file, 2026-12-04)
  * - Fundamentals: get_financials, get_earnings, get_executives
  * - Research: get_peers, get_transcripts, get_news, get_analyst_consensus, get_analyst_estimates
  * - Events: get_material_events, get_clinical_trials
@@ -83,7 +84,15 @@ export function registerCompanyDataTools(server: McpServer, client: Signal8ApiCl
         '`sharesOutstandingEstimateKind` and `marketCapEstimated: true` with `marketCapAsOf` (the count\'s ' +
         'date). Kind "stated_as_of" is the issuer\'s last stated count, a dated point rather than a bound ' +
         'or today\'s count; later issuances recorded in the filings are listed in `statedAsOf.events`, not ' +
-        'added to it ("at_least" is the retired name of the same state).',
+        'added to it ("at_least" is the retired name of the same state). `overnightPrice` is the last ' +
+        'overnight-session trade (9:00 PM to 4:00 AM ET; a trade date starts at 9:00 PM the evening before) ' +
+        'of the current trade date, and `overnightChangePercent` its percent change against the previous ' +
+        'regular-session close; both are null when not measured (no overnight trade yet, a halted ticker, ' +
+        'or before overnight trading began on 2026-12-07), never zero and never a previous night\'s value. ' +
+        '`marketSession` is the session trading now (overnight, premarket, regular, afterhours, pause or ' +
+        'closed). While it is "overnight", `currentPrice` and `changePercent` are the last regular session\'s ' +
+        'close and change, not the current price; the live figures are `overnightPrice` and ' +
+        '`overnightChangePercent` (null there means no overnight trade yet, not zero).',
       inputSchema: z.object({
         ticker: companyIdSchema,
       }),
@@ -219,7 +228,10 @@ export function registerCompanyDataTools(server: McpServer, client: Signal8ApiCl
         '"floatUnitReason") is what the headline figures count; "adsRatio" is ordinary shares per ADS as the ' +
         'issuer\'s filings state it (null with "adsRatioReason" when not established). A null unit means not ' +
         'established, never either unit: a third-party or ownership-derived float on an ADS listing is null. ' +
-        '"otherSourceFloat" and "vendorFallback" carry their own "unit".',
+        '"otherSourceFloat" and "vendorFallback" carry their own "unit". When enabled, "filingShareCount" ' +
+        'is the newest share count the issuer\'s own XBRL filings state (cover count, with "accession", "form", ' +
+        '"filingDate" and "asOf"), a reference beside the float that changes no other field; null with ' +
+        '"filingShareCountReason" when none is held.',
       inputSchema: z.object({
         ticker: companyIdSchema,
       }),
@@ -313,6 +325,53 @@ export function registerCompanyDataTools(server: McpServer, client: Signal8ApiCl
     },
   );
 
+  // ── Borrow history (2026-12-04, GET /companies/:ticker/borrow) ──
+  server.registerTool(
+    'get_borrow_history',
+    {
+      title: 'Get Borrow History',
+      description:
+        'Daily stock borrow history for one company from a broker\'s shortable-stock file, snapshotted by ' +
+        'Signal8 once per US Eastern trading date (the first file stamped at or after 4pm ET), from 2026-11-12. ' +
+        'This is what one broker offered to lend, not market-wide securities lending: it has no utilization, no ' +
+        'shares on loan and no other lender. Each entry in "days" has a date, a status and asOf (the snapshot ' +
+        'file\'s own timestamp). Status "listed": feeRatePct and rebateRatePct are annualised percentages and ' +
+        'availableShares is the shares the broker offered; feeRatePct null with feeUnpriced true means the file ' +
+        'printed no fee, not a 0% fee, and availableSharesIsFloor true means at least availableShares. Status ' +
+        '"not_on_lendable_list": the snapshot exists and the symbol was absent, so every figure is null; that is ' +
+        'not a fee or share count of zero. Status "not_measured" (with a reason) marks a weekday with no ' +
+        'snapshot: before history began, a holiday, an ingest gap, or today before the 4pm ET file. Weekends are ' +
+        'omitted. With intraday true, "latest" is the reading from the broker\'s current file (refreshed through ' +
+        'the day), with its own asOf and the same statuses. The window defaults to the 30 days ending today and ' +
+        'is at most 366 days. HTTP 503 FEATURE_DISABLED means the endpoint is switched off.',
+      inputSchema: z.object({
+        ticker: companyIdSchema,
+        from: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD')
+          .optional()
+          .describe('Window start YYYY-MM-DD, US Eastern (default 30 days before "to").'),
+        to: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD')
+          .optional()
+          .describe('Window end YYYY-MM-DD, US Eastern (default today). At most 366 days after "from".'),
+        intraday: z
+          .boolean()
+          .optional()
+          .describe('Also return "latest": the reading from the broker\'s current file (default false).'),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ ticker, from, to, intraday }) => {
+      const params: Record<string, string> = {};
+      if (from) params.from = from;
+      if (to) params.to = to;
+      if (intraday !== undefined) params.intraday = String(intraday);
+      return toolHandler(() => client.get(`/companies/${encodeURIComponent(ticker)}/borrow`, params));
+    },
+  );
+
   server.registerTool(
     'get_historical_prices',
     {
@@ -362,7 +421,10 @@ export function registerCompanyDataTools(server: McpServer, client: Signal8ApiCl
       title: 'Get Stock Price Change',
       description:
         'Get percentage price changes for a stock across multiple timeframes (1D, 5D, 1M, 3M, 6M, YTD, ' +
-        '1Y, 3Y, 5Y, 10Y and MAX) without full candle data.',
+        '1Y, 3Y, 5Y, 10Y and MAX) without full candle data. Timeframes are measured on regular-session ' +
+        'closes. `marketSession` is the session trading now; while it is "overnight" (9:00 PM to 4:00 AM ' +
+        'ET), 1D is the last completed regular session\'s change, not tonight\'s move, which is the stock ' +
+        'quote\'s `overnightChangePercent`.',
       inputSchema: z.object({
         ticker: companyIdSchema,
       }),

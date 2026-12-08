@@ -55,6 +55,13 @@ describe('premarket tools', () => {
     }
   });
 
+  it('23/5: both RVOL tools state that overnight volume is not premarket (04:00 ET basis kept)', () => {
+    for (const name of ['get_rvol_history', 'get_live_rvol']) {
+      const d = toolMap.get(name)!.config.description as string;
+      expect(d).toMatch(/overnight trading \(21:00 to 04:00 ET[^)]*\) is not counted as pre-?market volume/);
+    }
+  });
+
   it('get_rvol_history builds path + only-provided params', async () => {
     await toolMap.get('get_rvol_history')!.handler({
       ticker: 'nvda',

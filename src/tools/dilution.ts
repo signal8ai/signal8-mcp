@@ -141,7 +141,9 @@ export function registerDilutionTools(server: McpServer, client: Signal8ApiClien
         ' predates recent filings; `statusDetail` refines it: `newer_filing_unread` (`unreadFilings` ' +
         'names the material filings since: new or amended instrument, 424B5 pricing, split, 10-K) or ' +
         '`delisting_filed` (`delistingFiled` names the Form 25/25-NSE/15). A stale analysis describes' +
-        ' the company as it stood before that filing, not as of today. A null `unreadFilings` means ' +
+        ' the company as it stood before that filing, not as of today. Where an entry carries ' +
+        '`class: "routine"` (an S-3/F-3 shelf, 424B3, 10-Q share-count refresh) it is listed only so ' +
+        'you can see the snapshot has not read it; it never makes the analysis stale. A null `unreadFilings` means ' +
         'not measured, not "nothing filed since". ' +
         ALWAYS_200 +
         ' ' +
@@ -414,7 +416,9 @@ export function registerDilutionTools(server: McpServer, client: Signal8ApiClien
         'higher figure is not the issuer\'s count. Warrants with null `sharesUnderlying` beside ' +
         '`aggregateExerciseValueDollars` / `exercisePriceFloor` / `sharesCeilingAsFiled` are ' +
         'dollar-denominated or capped: `summary.warrantSharesCeiling` is a ceiling, not a count, and ' +
-        'is not in `potentialNewShares`. `warrantCount` counts warrants, not shares. Shelfs: ' +
+        'is not in `potentialNewShares`. `warrantCount` counts warrants, not shares; it and the other ' +
+        'warrant sizing inputs (`sharesPerWarrant`, `coverageBaseShares`, `exercisePriceFloor`, ' +
+        '`sharesCeilingAsFiled`) are null when the filing does not state them, never 0. Shelfs: ' +
         '`babyShelfCurrentCapacityDollars` is a stored, dated figure, not today\'s headroom: it is as ' +
         'of `babyShelfCapacityAsOf` (null = undated, not current), `babyShelfCapacityBasis` names its' +
         ' float, and it is not the live raisable-now computation. When `babyShelfCapacityRangeHighDollars`' +
@@ -433,6 +437,16 @@ export function registerDilutionTools(server: McpServer, client: Signal8ApiClien
         'registration statement first). `sourceKind: "later_report"` means only a 10-Q / 10-K / ' +
         '20-F / 40-F cites the row, so its filingDate is when the row was reported, not when the deal ' +
         'was announced. `citations` is unchanged and its first entry is not the primary source. ' +
+        'shelfs, s1_offerings and atms rows also carry `laterFilings` [{accession, form, filedAt, ' +
+        'fileNumber, url}]: filings on the row\'s own SEC file number after it was filed (424B, ' +
+        'S-1/A, S-3/A, POS AM, EFFECT), newest first, matched by file number and NOT read into the ' +
+        'row; atms list the parent shelf\'s filings (`laterFilingsBasis`). No file number = no ' +
+        '`laterFilings` key; `laterFilingsReason: "lookup_failed"` = not measured. ' +
+        'recent_offerings rows that cite no 8-K / 6-K can carry `announcementFiling` {accession, form, ' +
+        'filedAt, items, url, matchBasis, signal}: the issuer\'s only financing 8-K (item 1.01 / 3.02) or ' +
+        '6-K filed within 1 (else 4) business days of the pricing or closing date, with no competing ' +
+        'offering row; links only, not read into the row. Otherwise `announcementFilingReason` says why; ' +
+        'none of the reasons means "no 8-K was filed". ' +
         'recent_offerings rows also carry `eventDate` (the closing date, else the pricing date, never ' +
         'a filing date) and `eventDateKind` ("closing", "pricing", or null when neither is stated). ' +
         'recent_offerings rows also carry `closingStatus` and `closingSource` {accession, formType, ' +
@@ -460,6 +474,23 @@ export function registerDilutionTools(server: McpServer, client: Signal8ApiClien
         'extraction cited the clause (`evidence` "extraction_citation") and stays [] when the clause was ' +
         'read from the deal\'s own filings (`evidence` "cited_document" or "same_accession_document", e.g. ' +
         'the inducement letter filed in the same accession). ' +
+        'recent_offerings rows may carry `acquisitionConsideration`: "acquisition" means the filings state the ' +
+        'shares were issued as consideration for an acquisition, merger or asset purchase (`acquisitionTarget` ' +
+        'names what was acquired, "" when not named), so the row is not a capital raise; "none" means it is not ' +
+        'such a row; absent means not classified. s1_offerings rows may carry `sharesOfferedBase` and ' +
+        '`overAllotmentShares` (ordinary shares, the base offering and the underwriters\' option, which ' +
+        '`sharesRegistered` may include) and, for a depositary-share offering, `adsOffered` (a count of ADSs, ' +
+        'not shares) with `ordinarySharesPerAds` (the ratio that registration states); the two ADS terms are ' +
+        'null with `adsTermsWithheldReason` when the row moved split basis. preferred rows carry ' +
+        '`statedValuePerShare` and may carry `liquidationPreferencePerShare`, two different per-preferred-share ' +
+        'terms. Each is null when the filings read do not state it, which is not a zero. ' +
+        'warrants, convertibles and preferred rows carry `moneyness` (in_the_money, at_the_money, ' +
+        'out_of_the_money): a market price no older than 7 days (`moneynessPrice`, `moneynessPriceAsOf`)' +
+        ' against the row\'s exercise or conversion price on one split basis; at_the_money means within' +
+        ' plus or minus 2% of the strike. `moneyness: null` is not measured, not out of the money, and ' +
+        '`moneynessReason` says why (for example no_price, price_stale, split_basis_unproven, no_strike, ' +
+        'variable_conversion_price). Equity plans are not classified. The optional `moneyness` filter ' +
+        '(those three values plus not_measured, comma-separated) returns only matching rows. ' +
         'Rebased share counts, including tranche `sharesIssued`, are whole numbers; `basis.asFiled` keeps the ' +
         'as-filed figure. ' +
         'ATMs: `terminationBasis` is `terminated` (ended on `terminationDate`), `scheduled_end` (the ' +
@@ -484,12 +515,23 @@ export function registerDilutionTools(server: McpServer, client: Signal8ApiClien
           'Instrument family to return. One of: warrants, convertibles, preferred, shelfs, ' +
           'atms, elocs, s1_offerings, equity_plans, exchangeables, recent_offerings, rights.',
         ),
+        moneyness: z
+          .string()
+          .regex(/^(in_the_money|at_the_money|out_of_the_money|not_measured)(,(in_the_money|at_the_money|out_of_the_money|not_measured))*$/)
+          .optional()
+          .describe(
+            'warrants, convertibles and preferred only. Comma-separated: in_the_money, at_the_money, ' +
+            'out_of_the_money, not_measured. Returns only rows with that moneyness.',
+          ),
       }),
       annotations: { readOnlyHint: true },
     },
-    async ({ ticker, family }) =>
+    async ({ ticker, family, moneyness }) =>
       toolHandler(() =>
-        client.get(`/dilution/${encodeURIComponent(ticker)}/instruments`, { family }),
+        client.get(
+          `/dilution/${encodeURIComponent(ticker)}/instruments`,
+          moneyness === undefined ? { family } : { family, moneyness },
+        ),
       ),
   );
 
@@ -610,7 +652,28 @@ export function registerDilutionTools(server: McpServer, client: Signal8ApiClien
         'when several filings state a count for the same date, the point is the EARLIEST filing, so ' +
         '`filedAt` is when that count first became public, and `laterFilings[]` lists the others ' +
         '(amendments, restatements, later reports) oldest first, each with its own `shares`, ' +
-        '`filedAt`, `form`, `accession` and `source`. A filing with a cover-page count contributes ' +
+        '`filedAt`, `form`, `accession` and `source`. When an amendment of the point\'s own report ' +
+        '(a 10-K/A of the 10-K, a 10-Q/A of the 10-Q, a 20-F/A of the 20-F) states a DIFFERENT count ' +
+        'for the date, the point also carries `correction` (that amendment\'s `shares`, `filedAt`, ' +
+        '`form`, `accession`): the original figure is what was public from the point\'s `filedAt`, ' +
+        'and from `correction.filedAt` on the issuer\'s own figure for the date is `correction.shares`. ' +
+        'Multi-class issuers: a point is the count of the class that trades under the requested ' +
+        'ticker per the filing\'s cover listing (`classBasis` "listed_class", `shareClass`, the other ' +
+        'classes in `otherClasses`); when the filing does not say which class is listed, the sum ' +
+        '(`classBasis` "all_classes", itemised in `classes`) or a lone unattributed count ' +
+        '("class_not_stated"). A cover count with no class named is the listed class when the same ' +
+        'filing or a same-date amendment attaches that exact figure to the listed class only. ' +
+        'A fractional share count is a filer error and is not served. For a depositary listing the listed class is the class its ADS ' +
+        'represents. Shares or ADSs: `shares` always counts shares of the class (ordinary or ' +
+        'common), never ADSs; `unit` is "shares", or null with `unitReason` on a stored count on a ' +
+        'depositary listing (it may be ADS-converted). `listing.security` says whether the ticker ' +
+        'is an ADS or a share listing per a filing cover; on an ADS, `listing.adsRatio` is the ' +
+        'ordinary shares per ADS the cover\'s listing title states, or when the title states none, ' +
+        'the ratio the same filing\'s text states (`listing.adsRatioSource` "filing_text", the sentence ' +
+        'in `listing.adsRatioQuote`); null when neither states one, never guessed) and ' +
+        '`listing.adsEquivalentShares` = floor(shares / adsRatio), given only ' +
+        'when the count is the class the ADS represents and the ratio held at `asOf`. ' +
+        'A filing with a cover-page count contributes ' +
         'no balance-sheet count. A count Signal8 only confirmed against a market-data figure has ' +
         'no reported date and is not a point. A new 10-Q, 10-K, 20-F or 40-F appears on the next ' +
         'request once SEC\'s data API lists it, usually within minutes of the filing. A count dated more ' +

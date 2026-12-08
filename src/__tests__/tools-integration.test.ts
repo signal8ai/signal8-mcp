@@ -31,6 +31,7 @@ const EXPECTED_TOOLS = [
   'get_analyst_estimates',
   'get_analyst_grades',
   'get_baby_shelf_capacity',
+  'get_borrow_history',
   'get_cash_history',
   'get_cash_position',
   'get_cash_runway_calendar',
@@ -92,6 +93,7 @@ const EXPECTED_TOOLS = [
   'get_live_rvol',
   'get_market_breadth',
   'get_market_metrics',
+  'get_market_regime_history',
   'get_market_news',
   'get_news',
   'get_offering_statistics',
@@ -196,8 +198,8 @@ beforeAll(() => {
 /* ── Tool registration ────────────────────────────────────────────── */
 
 describe('tool registration', () => {
-  it('registers exactly 132 tools', () => {
-    expect(server.tools).toHaveLength(132);
+  it('registers exactly 133 tools', () => {
+    expect(server.tools).toHaveLength(133);
   });
 
   it.each(EXPECTED_TOOLS)('registers tool: %s', (name) => {

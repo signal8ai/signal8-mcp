@@ -350,6 +350,16 @@ app.post('/mcp', async (req: Request, res: Response) => {
 });
 
 /**
+ * POST / — a connector configured with the bare host (`https://mcp.signal8.ai`)
+ * POSTs here. 308 keeps the method and body, so the client lands on /mcp and
+ * runs the normal discovery / OAuth flow. Was a 404 "Cannot POST /".
+ */
+app.post('/', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.redirect(308, '/mcp');
+});
+
+/**
  * MCP Streamable HTTP endpoint (GET).
  * Used for SSE streaming in stateful mode. Not applicable in stateless mode.
  *

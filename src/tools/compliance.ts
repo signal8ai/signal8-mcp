@@ -343,7 +343,8 @@ export function registerComplianceTools(server: McpServer, client: Signal8ApiCli
       title: 'Get Nasdaq Pending Suspension / Delisting List',
       description:
         'Issuers on Nasdaq\'s "Issuers Pending Suspension/Delisting" list as Signal8 last read it (read every ' +
-        '5 minutes, 4:00 a.m. to 7:55 p.m. ET on weekdays): symbol, company, stated suspension effective date, ' +
+        '5 minutes, 4:00 a.m. to 7:55 p.m. ET on weekdays; not read during the 9:00 p.m. to 4:00 a.m. ET ' +
+        'overnight trading session, so the 7:55 p.m. read stays current until 4:00 a.m.): symbol, company, stated suspension effective date, ' +
         'status, reason and Form 25 date, plus the changes recorded in the last changesDays (added, removed, ' +
         'date_changed, status_changed, form25_added). It answers questions such as which Nasdaq stocks have ' +
         'a scheduled suspension and whether a ticker is on that list. lastReadAt is the as-of; fresh says whether ' +
