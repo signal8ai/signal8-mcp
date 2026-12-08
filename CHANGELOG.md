@@ -7,40 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.24.3] - 2026-12-04
+## [0.26.0] - 2026-12-07
 
 ### Changed
-- **`screen_companies`** and **`get_company_profile`**: `businessCountry` now also carries `source`. It is
-  `company_profile`, or `sec_address` when the company profile has no headquarters country and it comes from the
-  address the company files with the SEC. A foreign company's US address (often an agent's office) is never used.
-  More companies now have a headquarters country.
+- **`get_top_movers`**: `session` no longer defaults to `regular`. Omitted, the board follows the clock: the
+  overnight board while the overnight session trades (9:00 PM to 4:00 AM ET), otherwise regular. An explicit
+  `session: "regular"` is now sent as-is; a regular board read outside a trading day is the last completed
+  session's, returned with `asOf` (that date) and `stale: true`.
+- **`get_quote`** and **`get_stock_price_change`** return `marketSession`, the session trading now. While it is
+  `overnight`, the quote's `currentPrice`/`changePercent` and the 1D change are the last regular session's; the
+  live figures are `overnightPrice` and `overnightChangePercent`.
+- **`get_premarket_scanner`** `meta` names its board: `session` (ranking basis), `sessionDate`, `marketSession`
+  and `stale`.
 
-## [0.24.2] - 2026-12-03
-
-### Added
-- **`screen_companies`**: `businessCountry` filter, for where a company is headquartered rather than where it is
-  incorporated (an ISO code such as HK or MY, a country name such as "Hong Kong", non_us or not_measured), and a
-  `businessCountry {code, label}` field on every row. Combine it with `domicile` for, e.g., Cayman companies run
-  from Hong Kong.
-- **`get_company_profile`**: `businessCountry` (headquarters) and `incorporation` (where the company is
-  incorporated, the same reading as `get_domicile_history`). Null means not measured.
-
-## [0.24.1] - 2026-12-02
-
-### Added
-- **`get_domicile_moves`**: the market-wide log of companies whose own SEC filings state a proposed, approved or
-  completed move of their domicile to any jurisdiction, US states included (Delaware to Nevada as well as Cayman
-  Islands to British Virgin Islands), filed in the last 400 days, one row per company with the quoted evidence and
-  the filing link. Filters: `to`, `from` (a jurisdiction such as cayman, bvi, NV, Delaware, an EDGAR code, or
-  offshore / us / non_us), `stage`, `view`.
-- **`screen_companies`**: `domicile` filter (where a company is incorporated: a jurisdiction, offshore, us, non_us,
-  not_measured) and an `incorporation` field on every row.
+## [0.25.1] - 2026-12-05
 
 ### Changed
-- Domicile evidence quotes no longer start or end mid-word; a cut is marked with an ellipsis.
-- `get_stock_offerings` accepts `ticker` as an alias of `query` and rejects unknown arguments instead of ignoring
-  them (a misnamed filter used to return the whole catalog).
-- README tool table regenerated (132 tools).
+- **`get_quote`** returns `overnightPrice` and `overnightChangePercent`: the last overnight-session trade
+  (9:00 PM to 4:00 AM ET) of the current trade date and its percent change against the previous regular
+  close. Both are null when not measured (no overnight trade yet this trade date, a halted ticker, or before
+  overnight trading began on 2026-12-07), never zero and never a previous night's value.
+
+## [0.25.0] - 2026-12-05
+
+### Changed
+- **23/5 overnight trading** (from Sunday 2026-12-06 9:00 PM ET): `get_top_movers` accepts `session: "overnight"`
+  (9:00 PM to 4:00 AM ET, ranked against the previous trade date's regular-session close, the same basis as
+  premarket). `get_intraday_bars` `extended: true` now covers overnight, premarket and after-hours, so one trade date
+  spans 9:00 PM the evening before to 8:00 PM, with bars anchored at the trade date's 9:00 PM overnight start.
+  `get_rvol_history` and `get_live_rvol` state that premarket keeps its 4:00 AM ET start (overnight volume is not
+  premarket volume). `get_pending_suspension_list` states the list is not read during the overnight session.
+
+### Added
+- **`get_borrow_history`**: daily borrow fee, rebate and shares available for one company from Signal8's snapshot of
+  one broker's shortable-stock file (from 2026-11-12), each value with its as-of time, plus the current file's
+  reading with `intraday`. Not market-wide lending: no utilization or shares on loan. A symbol absent from a
+  snapshot is `not_on_lendable_list` with null figures, never zero. Signal8 Pro. Switched off until the
+  `api_borrow_history` toggle is on.
+- **`get_market_regime_history({ score?, from?, to? })`**: the daily history of Signal8's market regime
+  score (scbs or roro) from 2010-01-04, one row per session with the score, band, part scores, coverage
+  and `computation` (`live` or `backfill`, from when the row was computed). At most 400 days per call.
 
 ## [0.24.0] - 2026-12-01
 

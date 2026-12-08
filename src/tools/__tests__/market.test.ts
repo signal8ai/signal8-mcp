@@ -41,12 +41,13 @@ describe('market tools', () => {
   // in the 2026-06-13 market-data licensing review; only these four actually
   // register. get_trading_halts was added in task-2286 (feature-2260), and
   // get_market_news with the public market-wide news endpoint.
-  it('registers the 4 active market tools', () => {
+  it('registers the 5 active market tools', () => {
     expect(server.tools.map((t) => t.name).sort()).toEqual(
       [
         'get_top_movers',
         'get_market_breadth',
         'get_market_news',
+        'get_market_regime_history',
         'get_trading_halts',
       ].sort(),
     );
@@ -92,9 +93,9 @@ describe('market tools', () => {
   });
 
   // task-1860: session parameter
-  it('get_top_movers schema accepts the three session values and rejects others', () => {
+  it('get_top_movers schema accepts the four session values (23/5 overnight included) and rejects others', () => {
     const schema = toolMap.get('get_top_movers')!.config.inputSchema as z.ZodSchema;
-    for (const session of ['premarket', 'regular', 'afterhours'] as const) {
+    for (const session of ['overnight', 'premarket', 'regular', 'afterhours'] as const) {
       expect(
         schema.safeParse({ direction: 'gainers', session }).success,
         `accepts session=${session}`,
@@ -105,19 +106,27 @@ describe('market tools', () => {
     ).toBe(false);
   });
 
-  it('get_top_movers session default is "regular"', () => {
+  it('get_top_movers session is optional: omitted, the backend follows the clock (23/5)', () => {
     const schema = toolMap.get('get_top_movers')!.config.inputSchema as z.ZodSchema;
     const parsed = schema.parse({ direction: 'gainers' }) as {
       direction: string;
       session?: string;
     };
-    expect(parsed.session).toBe('regular');
+    expect(parsed.session).toBeUndefined();
   });
 
-  it('get_top_movers omits session query param when default ("regular")', async () => {
+  it('get_top_movers sends no session when omitted, and an explicit "regular" as-is', async () => {
     const tool = toolMap.get('get_top_movers')!;
+    await tool.handler({ direction: 'gainers' });
+    expect(client.get).toHaveBeenLastCalledWith('/market/movers/gainers', {});
     await tool.handler({ direction: 'gainers', session: 'regular' });
-    expect(client.get).toHaveBeenCalledWith('/market/movers/gainers', {});
+    expect(client.get).toHaveBeenLastCalledWith('/market/movers/gainers', { session: 'regular' });
+  });
+
+  it('get_top_movers description warns that a stale regular board is not the current move', () => {
+    const desc = toolMap.get('get_top_movers')!.config.description ?? '';
+    expect(desc).toContain("stale=true");
+    expect(desc).not.toContain('\u2014');
   });
 
   it('get_top_movers forwards ?session=premarket / afterhours through to the route', async () => {
@@ -131,6 +140,19 @@ describe('market tools', () => {
       limit: '5',
       session: 'afterhours',
     });
+  });
+
+  it('get_top_movers forwards ?session=overnight and documents its window and basis', async () => {
+    const tool = toolMap.get('get_top_movers')!;
+    await tool.handler({ direction: 'gainers', session: 'overnight' });
+    expect(client.get).toHaveBeenLastCalledWith('/market/movers/gainers', {
+      session: 'overnight',
+    });
+    const schema = tool.config.inputSchema as z.ZodObject<z.ZodRawShape>;
+    const desc = schema.shape.session.description ?? '';
+    expect(desc).toContain('overnight (9:00 PM to 4:00 AM ET');
+    expect(desc).toContain("previous trade date's regular-session close");
+    expect(desc).not.toContain('\u2014');
   });
 
   it('get_top_movers omits includePennyStocks query param by default', async () => {
@@ -185,6 +207,26 @@ describe('market tools', () => {
     expect(schema.safeParse({ direction: 'gainers', date: '2026-06-18' }).success).toBe(true);
     expect(schema.safeParse({ direction: 'gainers', date: 'nope' }).success).toBe(false);
     expect(schema.safeParse({ direction: 'gainers', date: '06/18/2026' }).success).toBe(false);
+  });
+
+  // ── get_market_regime_history (2026-12-04) ────────────────────
+  it('get_market_regime_history GETs /market/regime/history with only the given params', async () => {
+    const tool = toolMap.get('get_market_regime_history')!;
+    await tool.handler({ score: 'roro', from: '2026-01-02', to: '2026-03-31' });
+    expect(client.get).toHaveBeenCalledWith('/market/regime/history', {
+      score: 'roro',
+      from: '2026-01-02',
+      to: '2026-03-31',
+    });
+    await tool.handler({});
+    expect(client.get).toHaveBeenLastCalledWith('/market/regime/history', {});
+  });
+
+  it('get_market_regime_history schema rejects an unknown score and a malformed date', () => {
+    const schema = toolMap.get('get_market_regime_history')!.config.inputSchema as z.ZodSchema;
+    expect(schema.safeParse({ score: 'scbs', from: '2025-01-01' }).success).toBe(true);
+    expect(schema.safeParse({ score: 'vix' }).success).toBe(false);
+    expect(schema.safeParse({ from: '01/02/2026' }).success).toBe(false);
   });
 
   // ── get_market_breadth (task-1862) ────────────────────────────

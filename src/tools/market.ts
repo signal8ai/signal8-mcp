@@ -8,6 +8,7 @@
  *   - get_sector_etf_snapshot  GET  /market/sector-snapshot
  *   - get_top_movers           GET  /market/movers/{direction}
  *   - get_market_breadth       GET  /market/breadth?universe=...
+ *   - get_market_regime_history GET /market/regime/history?score=&from=&to=
  *   - get_top_performers      GET  /market/top-performers/:universe
  *   - get_trading_halts        GET  /trading-halts   (task-2286, feature-2260)
  *
@@ -35,7 +36,8 @@ import { LONG_RUNNING_HALT_DAYS, shapeTradingHalts } from './output-shaping.js';
 /**
  * Register the active cross-ticker market tools on the MCP server.
  *
- * Currently active: get_top_movers, get_market_breadth, get_trading_halts.
+ * Currently active: get_top_movers, get_market_breadth, get_market_regime_history,
+ * get_trading_halts.
  * The batch/universe/snapshot/top-performers tools remain block-commented out
  * behind the 2026-06-13 market-data licensing review.
  */
@@ -129,8 +131,11 @@ export function registerMarketTools(server: McpServer, client: Signal8ApiClient)
       title: 'Get Top Market Movers',
       description:
         'Top stock movers: gainers (largest % up), losers (largest % down), or active ' +
-        '(highest volume). Optional session window (premarket / regular / afterhours; ' +
-        'regular default; not supported for active). An optional date (YYYY-MM-DD) returns a ' +
+        '(highest volume). Optional session window (overnight / premarket / regular / afterhours; ' +
+        'not supported for active). When session is omitted it follows the clock: the overnight ' +
+        'board while the overnight session trades (9:00 PM to 4:00 AM ET), otherwise regular. A ' +
+        'regular board read outside a trading day is the last completed session, returned with ' +
+        'asOf (that date) and stale=true: it is that date\'s board, not the current move. An optional date (YYYY-MM-DD) returns a ' +
         "past trade date's gainers/losers on a historical daily close-to-close basis " +
         '(computed from split-adjusted daily bars, not intraday); session is rejected ' +
         'when date is set, date is not supported for direction=active, and a non-trade ' +
@@ -148,12 +153,15 @@ export function registerMarketTools(server: McpServer, client: Signal8ApiClient)
           .optional()
           .describe('Optional max rows (1–100). Backend default applied when omitted.'),
         session: z
-          .enum(['premarket', 'regular', 'afterhours'])
-          .default('regular')
+          .enum(['overnight', 'premarket', 'regular', 'afterhours'])
+          .optional()
           .describe(
-            'Session window: premarket (4:00–9:30 AM ET), regular (RTH close-to-close, ' +
-              'default), afterhours (4:00–8:00 PM ET). Live-only; rejected (400) when ' +
-              'combined with date.',
+            'Session window: overnight (9:00 PM to 4:00 AM ET, Sunday to Thursday nights; the ' +
+              'session belongs to the trade date it ends on, and change is measured against the ' +
+              'previous trade date\'s regular-session close, the same basis as premarket), ' +
+              'premarket (4:00 to 9:30 AM ET), regular (RTH close-to-close), afterhours ' +
+              '(4:00 to 8:00 PM ET). Omitted: overnight while that session trades, otherwise ' +
+              'regular. Live-only; rejected (400) when combined with date.',
           ),
         includePennyStocks: z
           .boolean()
@@ -182,10 +190,10 @@ export function registerMarketTools(server: McpServer, client: Signal8ApiClient)
     async ({ direction, limit, session, includePennyStocks, date }) => {
       const params: Record<string, string> = {};
       if (limit !== undefined) params.limit = String(limit);
-      // Only forward `session` when the caller asked for a non-default
-      // window. Omitting it preserves byte-identical default behavior on
-      // the backend (AC #9).
-      if (session !== undefined && session !== 'regular') params.session = session;
+      // Forward `session` only when the caller set one. Omitted, the backend
+      // follows the clock (overnight while that session trades, 2026-12-07),
+      // so an explicit `regular` must be sent as-is, not dropped as "default".
+      if (session !== undefined) params.session = session;
       if (includePennyStocks === true) params.includePennyStocks = 'true';
       // task-2303: forward the historical target date. The backend route
       // owns validation (format/calendar/not-future/session-combo/active-combo)
@@ -252,6 +260,52 @@ export function registerMarketTools(server: McpServer, client: Signal8ApiClient)
           `/market/breadth?universe=${encodeURIComponent(universe)}`,
         ),
       ),
+  );
+
+  // ── Market regime history (2026-12-04) ───────────────────────
+  server.registerTool(
+    'get_market_regime_history',
+    {
+      title: 'Get Market Regime History',
+      description:
+        "Daily history of Signal8's market regime score, one row per trading session: score (0-100), regime " +
+        'band (GREEN, AMBER, RED or UNSCORABLE) with its label, the part (bucket) scores, coverage, basis, ' +
+        'computedAt and computation. Two scores: scbs (Small-Cap Breadth Sentiment: breadth, participation, ' +
+        'credit, stress) and roro (Risk-On / Risk-Off: equity breadth, credit and speculative appetite, rates / ' +
+        'dollar / macro, volatility and stress). History starts 2010-01-04. Window: from / to (YYYY-MM-DD), ' +
+        'default the last 90 days, at most 400 calendar days per call, so split a longer test into several ' +
+        'calls. computation "live" means the row was computed on its session or the next trading day ' +
+        '(by 06:00 US Eastern the morning after); "backfill" means it was computed later from the data as ' +
+        'it stood then, which is not the same as what a live reader saw that day. Most rows before late ' +
+        'September 2026 are backfill. A part or score that was not measured is null with a reason, never 0; ' +
+        'an UNSCORABLE day has no score. basis "snapshot" is the provisional post-close pass, "daybars" the ' +
+        'reconciled one. The score describes the tape on that day; it is not a forecast or a trading signal. ' +
+        'HTTP 503 FEATURE_DISABLED means the endpoint is switched off.',
+      inputSchema: z.object({
+        score: z
+          .enum(['scbs', 'roro'])
+          .optional()
+          .describe('Which regime score: scbs (small caps, default) or roro (risk-on / risk-off).'),
+        from: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD')
+          .optional()
+          .describe('First session, YYYY-MM-DD (default 89 days before to).'),
+        to: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD')
+          .optional()
+          .describe('Last session, YYYY-MM-DD (default today, US Eastern; at most 400 days after from).'),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ score, from, to }) => {
+      const params: Record<string, string> = {};
+      if (score) params.score = score;
+      if (from) params.from = from;
+      if (to) params.to = to;
+      return toolHandler(() => client.get('/market/regime/history', params));
+    },
   );
 
   // ── Trading halts (task-2286, feature-2260) ──────────────────

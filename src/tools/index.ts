@@ -271,7 +271,7 @@ export function registerAllTools(
 
   registerCompanyTools(server, client);       // search_companies, get_company_bundle, get_company_profile
   registerCompanyDataTools(server, client);   // Phase 2: 14 company data tools (incl. get_ipo_lockup)
-  registerMarketTools(server, client);        // cross-ticker market tools: get_top_movers, get_market_breadth, get_trading_halts (batch/snapshot/top-performers block-commented behind rights review)
+  registerMarketTools(server, client);        // cross-ticker market tools: get_top_movers, get_market_breadth, get_market_regime_history, get_trading_halts (batch/snapshot/top-performers block-commented behind rights review)
   registerCalendarTools(server, client);      // 6 calendar / material-filing tools (incl. get_catalyst_calendar)
   // DISABLED: AI extractions feature deprecated — get_extractions, get_filing_extractions, get_extraction_dashboard, get_extraction_by_type
   // registerExtractionTools(server, client);
