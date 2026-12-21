@@ -8,6 +8,8 @@ MCP server for SEC filings, insider trading (Form 4) and congressional (STOCK Ac
 [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-ai.signal8%2Fmcp-blue)](https://registry.modelcontextprotocol.io/v0/servers/ai.signal8%2Fmcp/versions)
 [![mcp.so](https://img.shields.io/badge/mcp.so-Signal8-6f42c1)](https://mcp.so/servers/signal8)
 [![Glama](https://img.shields.io/badge/Glama-Signal8-0b7285)](https://glama.ai/mcp/servers/signal8ai/signal8-mcp)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-signal8ai-signal8-mcp-737f62bb/badge.svg)](https://www.tensorblock.co/mcp/servers/github-signal8ai-signal8-mcp-737f62bb)
+
 
 <a href="https://glama.ai/mcp/servers/signal8ai/signal8-mcp"><img width="380" height="200" src="https://glama.ai/mcp/servers/signal8ai/signal8-mcp/badge" alt="Signal8 MCP server on Glama" /></a>
 
