@@ -12,7 +12,24 @@ import { join } from 'node:path';
 
 
 /** Mirrors OPEN_WORLD_TOOLS in tools/index.ts: tools that read SEC EDGAR live. */
-const OPEN_WORLD = new Set(['lookup_accession_number', 'get_cash_history', 'get_dilution_history']);
+const OPEN_WORLD = new Set(['lookup_accession_number', 'get_cash_history', 'get_dilution_history', 'get_octo_answer']);
+/**
+ * The ONLY tools that are not read-only (2026-12-26), with their open-world
+ * hint. Creating a crypto payment for Signal8 Pro creates an order and a
+ * deposit address on a payment network (open world). draft_order stores a
+ * draft in Signal8 only and never reaches a broker (closed world): the user
+ * places it on Signal8. draft_order states destructiveHint TRUE since
+ * 2026-12-27 so clients ask the user before running it (it starts a financial
+ * transaction; Google Connected Apps policy names those); the others false.
+ */
+const DESTRUCTIVE = new Set(['draft_order']);
+const WRITE_TOOLS = new Map<string, boolean>([
+  ['create_pro_crypto_payment', true],
+  ['draft_order', false],
+  // ask_octo starts a metered research run and saves a chat; its answer can
+  // draw on web search (open world) (2026-12-26).
+  ['ask_octo', true],
+]);
 
 describe('OpenAI directory readiness', () => {
   it('defaults the destructive and open-world hints for read-only tools in the registration wrapper', () => {
@@ -31,7 +48,7 @@ describe('OpenAI directory readiness', () => {
   });
 
   it.each([['signal8', undefined], ['dilutionscan', DILUTIONSCAN_BRAND]] as const)(
-    'every %s tool is read-only, closed-world and non-destructive after registration',
+    'every %s tool is read-only, closed-world and non-destructive after registration (except the named payment tool)',
     (_name, brand) => {
       const server = new McpServer({ name: 't', version: '1' });
       const seen: Array<[string, { annotations?: Record<string, unknown> }]> = [];
@@ -43,7 +60,10 @@ describe('OpenAI directory readiness', () => {
       registerAllTools(server, {} as never, brand);
       expect(seen.length).toBeGreaterThan(20);
       const bad = seen
-        .filter(([n, c]) => c.annotations?.readOnlyHint !== true || c.annotations?.destructiveHint !== false || c.annotations?.openWorldHint !== OPEN_WORLD.has(n))
+        .filter(([n, c]) =>
+          WRITE_TOOLS.has(n)
+            ? c.annotations?.readOnlyHint !== false || c.annotations?.destructiveHint !== DESTRUCTIVE.has(n) || c.annotations?.openWorldHint !== WRITE_TOOLS.get(n)
+            : c.annotations?.readOnlyHint !== true || c.annotations?.destructiveHint !== false || c.annotations?.openWorldHint !== OPEN_WORLD.has(n))
         .map(([n]) => n);
       expect(bad).toEqual([]);
     },

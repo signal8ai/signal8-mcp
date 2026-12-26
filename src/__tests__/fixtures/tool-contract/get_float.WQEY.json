@@ -1,0 +1,35 @@
+{
+  "data": {
+    "ticker": "WQEY",
+    "float": {
+      "floatShares": 5414000,
+      "source": "computed",
+      "asOfDate": "2025-04-17",
+      "floatEstimated": false,
+      "basisSharesOutstanding": 5734739,
+      "floatDefinition": "non_affiliate_estimate",
+      "sharesOutstandingEstimated": false,
+      "sharesOutstandingEstimateKind": null,
+      "sharesOutstandingAsOf": "2026-12-24",
+      "sharesOutstandingAsOfKind": "checked",
+      "sharesOutstandingSource": "market-data",
+      "sharesOutstandingAccession": null,
+      "sharesOutstandingFilingDate": null,
+      "sharesOutstandingFilingForm": null,
+      "sharesOutstandingAccessionStatus": "not_a_filing",
+      "sharesOutstandingAccessionNote": "This count is not read from a single SEC filing.",
+      "sharesOutstandingDerivation": null,
+      "otherShareClasses": null,
+      "asOfDateKind": "ownership_table_filing_date",
+      "asOfDateForm": "20-F",
+      "listedSecurity": "shares",
+      "adsRatio": null,
+      "adsRatioReason": "not_a_depositary_listing",
+      "floatUnit": "shares",
+      "floatUnitReason": "ordinary_listing",
+      "filingShareCount": null,
+      "filingShareCountReason": "not_held",
+      "filingShareCountNote": "We hold no cover-page share count from this issuer’s XBRL filings. Issuers that report the count per share class, and issuers that do not file XBRL, are not covered."
+    }
+  }
+}

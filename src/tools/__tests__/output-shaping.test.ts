@@ -195,7 +195,12 @@ describe('tool wiring', () => {
     const server = new CapturingServer();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     registerAllTools(server as any, { get: vi.fn(), post: vi.fn() } as unknown as Signal8ApiClient);
-    const offenders = server.tools.filter((t) => /credit/i.test(t.config.description ?? '')).map((t) => t.name);
+    // API credit metering ("5 credits", "credit cost", "credits per call"), not
+    // the credit MARKET a regime score measures ("credit, stress", "credit spreads").
+    const METERING = /\bcredits\b|\b\d+\s+credit\b|\bcredit\s+(?:cost|charge|per|each)\b/i;
+    const offenders = server.tools.filter((t) => METERING.test(t.config.description ?? '')).map((t) => t.name);
+    expect(METERING.test('Costs 5 credits per call.')).toBe(true);
+    expect(METERING.test('1 credit')).toBe(true);
     expect(offenders).toEqual([]);
   });
 });

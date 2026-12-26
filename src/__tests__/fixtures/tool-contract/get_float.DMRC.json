@@ -1,0 +1,253 @@
+{
+  "data": {
+    "ticker": "DMRC",
+    "float": {
+      "floatShares": null,
+      "source": "dilution-snapshot",
+      "asOfDate": null,
+      "floatEstimated": false,
+      "floatDefinition": "tradeable",
+      "floatWithheldReason": "affiliate_figure_declined",
+      "floatEstimate": {
+        "shares": 19029410,
+        "basis": "Shares outstanding (27,688,181 as of 2026-11-06) less 5,603,595 shares held by the 10 affiliates the filings size, less 315,822 shares the holders’ own filings state for affiliates the extraction could not size, the affiliate total taken as the filings’ declared floor of 8,540,771 where it exceeds the itemised holdings, less 1 live restricted block the filings size. 7 established affiliates have no holding the extraction could size; each is treated as follows: Kevin McConnell (director) sized at 0 shares from the Form 3/4 holding filed 2026-11-17 (Form 3 0001437749-26-037454); Riley McCormack (director (former CEO)) sized at 128,805 shares from the Form 3/4 holding filed 2026-07-08 (Form 4 0001437749-26-022959); Rishi Bajaj / Altai Capital Management (director; Altai 13D holder) sized at 39,046 shares from the Form 3/4 holding filed 2026-05-04 (Form 4 0001437749-26-014560); Sheila Cheston (director) sized at 34,957 shares from the Form 3/4 holding filed 2026-05-01 (Form 4 0001437749-26-014418); Michael Park (director) sized at 40,506 shares from the Form 3/4 holding filed 2026-10-01 (Form 4 0001437749-26-031769); Ken Sickles (EVP, Chief Product Officer) sized at 72,508 shares from the Form 3/4 holding filed 2026-08-18 (Form 4 0001437749-26-028322); Katie Kool (director (Chair)) counted inside the 2,621,354 shares by which the filings' declared affiliate floor exceeds the sized holders. Any holding assumed at none would lower the float if it exists. The share count is the issuer’s own as of 2026-11-06 (10-Q 0001437749-26-036867), not today’s: the filings also record 7 later issuances (1 of unstated size) — plus 34,471 shares issued 2026-11-15 to a named affiliate; plus 34,471 shares issued 2026-11-15 to a named affiliate; plus an issuance 2026-11-15 whose share count is not stated; plus 2,767 shares issued 2026-11-15 to a named affiliate; plus 2,767 shares issued 2026-11-15 to a named affiliate; plus 2,399 shares issued 2026-11-15 to a named affiliate; plus approximately 636,000 shares issued on a date the filings do not state (the filings state a rounded figure). They are not added: this is a measurement as of 2026-11-06, so percentages against float are withheld. The issuances the filings record after 2026-11-06 are not in this figure and would raise it, while the holdings it cannot deduct would lower it, so it may be too high or too low.",
+        "direction": "unknown",
+        "confidence": "low",
+        "rung": "affiliate_sizing_estimate",
+        "bound": "point",
+        "asOf": "2026-11-06",
+        "sharesOutstanding": 27688181,
+        "reason": "Estimate: sizes Kevin McConnell at 0 (Form 3/4); Riley McCormack at 128,805 (Form 3/4); Rishi Bajaj / Altai Capital Management at 39,046 (Form 3/4); Sheila Cheston at 34,957 (Form 3/4); Michael Park at 40,506 (Form 3/4); Ken Sickles at 72,508 (Form 3/4); Katie Kool at 2,621,354 (declared floor)",
+        "unsizedAffiliates": [
+          {
+            "holder": "Katie Kool",
+            "role": "director (Chair)",
+            "since": null
+          }
+        ],
+        "sizedAffiliateShares": 5603595,
+        "sizedAffiliateCount": 10,
+        "qualifier": "as of 2026-11-06; 2 later issuances of unstated size",
+        "statedAsOf": {
+          "asOf": "2026-11-06",
+          "basisEffectiveDate": "2026-11-13",
+          "source": {
+            "kind": "stated_share_count",
+            "accession": "0001437749-26-036867",
+            "formType": "10-Q",
+            "filingDate": "2026-11-13",
+            "quote": "As of November 6, 2026, there were 27,688,181 share s of the registrant's common stock, par value $0.001 per share, outstanding."
+          },
+          "events": [
+            {
+              "date": "2026-11-15",
+              "field": "postCoverIssuances",
+              "shares": 34471,
+              "sharesApprox": null,
+              "recipientClass": "named_affiliate",
+              "accession": "0001193125-26-465811",
+              "formType": "4",
+              "filingDate": "2026-11-17",
+              "offering": null
+            },
+            {
+              "date": "2026-11-15",
+              "field": "postCoverIssuances",
+              "shares": 34471,
+              "sharesApprox": null,
+              "recipientClass": "named_affiliate",
+              "accession": "0001437749-26-037146",
+              "formType": "4",
+              "filingDate": "2026-11-16",
+              "offering": null
+            },
+            {
+              "date": "2026-11-15",
+              "field": "postCoverIssuances",
+              "shares": null,
+              "sharesApprox": null,
+              "recipientClass": "named_affiliate",
+              "accession": "0001437749-26-037017",
+              "formType": "8-K",
+              "filingDate": "2026-11-16",
+              "offering": null
+            },
+            {
+              "date": "2026-11-15",
+              "field": "postCoverIssuances",
+              "shares": 2767,
+              "sharesApprox": null,
+              "recipientClass": "named_affiliate",
+              "accession": "0001437749-26-037238",
+              "formType": "4",
+              "filingDate": "2026-11-16",
+              "offering": null
+            },
+            {
+              "date": "2026-11-15",
+              "field": "postCoverIssuances",
+              "shares": 2767,
+              "sharesApprox": null,
+              "recipientClass": "named_affiliate",
+              "accession": "0001437749-26-037241",
+              "formType": "4",
+              "filingDate": "2026-11-16",
+              "offering": null
+            },
+            {
+              "date": "2026-11-15",
+              "field": "postCoverIssuances",
+              "shares": 2399,
+              "sharesApprox": null,
+              "recipientClass": "named_affiliate",
+              "accession": "0001437749-26-037334",
+              "formType": "4",
+              "filingDate": "2026-11-17",
+              "offering": null
+            },
+            {
+              "date": null,
+              "field": "tableToCoverIssuances",
+              "shares": null,
+              "sharesApprox": 636000,
+              "recipientClass": "undisclosed",
+              "accession": "0001437749-26-036867",
+              "formType": "10-Q",
+              "filingDate": "2026-11-13",
+              "offering": null
+            }
+          ],
+          "unsizedEvents": 1,
+          "undatedEvents": 1,
+          "sizedSharesAfter": 76875,
+          "supersededThirdParty": [
+            {
+              "count": 27048451,
+              "asOf": "2026-09-30",
+              "accession": "0001193125-26-409540",
+              "reason": "third_party_never_headlines"
+            },
+            {
+              "count": 22475329,
+              "asOf": "2026-08-07",
+              "accession": "0001493152-26-052347",
+              "reason": "third_party_never_headlines"
+            },
+            {
+              "count": 22327310,
+              "asOf": "2026-06-05",
+              "accession": "0000905148-26-002996",
+              "reason": "third_party_never_headlines"
+            }
+          ],
+          "rolledForward": null
+        },
+        "staleness": {
+          "asOf": "2026-11-06",
+          "ageDays": 48,
+          "olderThan12Months": false,
+          "issuancePostDates": true,
+          "issuancesAfter": 7
+        },
+        "assumptions": [
+          {
+            "holder": "Kevin McConnell",
+            "role": "director",
+            "treatment": "sized_by_form_3_4",
+            "shares": 0,
+            "asOf": "2026-11-17",
+            "evidence": "Form 3 0001437749-26-037454"
+          },
+          {
+            "holder": "Riley McCormack",
+            "role": "director (former CEO)",
+            "treatment": "sized_by_form_3_4",
+            "shares": 128805,
+            "asOf": "2026-07-08",
+            "evidence": "Form 4 0001437749-26-022959"
+          },
+          {
+            "holder": "Rishi Bajaj / Altai Capital Management",
+            "role": "director; Altai 13D holder",
+            "treatment": "sized_by_form_3_4",
+            "shares": 39046,
+            "asOf": "2026-05-04",
+            "evidence": "Form 4 0001437749-26-014560"
+          },
+          {
+            "holder": "Sheila Cheston",
+            "role": "director",
+            "treatment": "sized_by_form_3_4",
+            "shares": 34957,
+            "asOf": "2026-05-01",
+            "evidence": "Form 4 0001437749-26-014418"
+          },
+          {
+            "holder": "Michael Park",
+            "role": "director",
+            "treatment": "sized_by_form_3_4",
+            "shares": 40506,
+            "asOf": "2026-10-01",
+            "evidence": "Form 4 0001437749-26-031769"
+          },
+          {
+            "holder": "Ken Sickles",
+            "role": "EVP, Chief Product Officer",
+            "treatment": "sized_by_form_3_4",
+            "shares": 72508,
+            "asOf": "2026-08-18",
+            "evidence": "Form 4 0001437749-26-028322"
+          },
+          {
+            "holder": "Katie Kool",
+            "role": "director (Chair)",
+            "treatment": "within_declared_floor",
+            "shares": 2621354,
+            "asOf": "2026-03-06",
+            "evidence": null
+          }
+        ],
+        "asOfDateKind": "stated_measurement_date"
+      },
+      "vendorFallback": null,
+      "basisSharesOutstanding": 27688181,
+      "sharesOutstandingAsOf": "2026-11-06",
+      "fallbackRefusal": {
+        "reason": "fallback_outside_snapshot_bounds",
+        "detail": "The market-data vendor float is more than 25% below the snapshot's own filing-derived estimate of ~19,029,410 (as of 2026-11-06); a figure the filings contradict is not shown."
+      },
+      "fallThroughEvaluated": true,
+      "sharesOutstandingAsOfKind": "stated",
+      "sharesOutstandingSource": "dilution-snapshot",
+      "sharesOutstandingEstimated": false,
+      "sharesOutstandingEstimateKind": null,
+      "sharesOutstandingAccession": "0001437749-26-036867",
+      "sharesOutstandingFilingDate": "2026-11-13",
+      "sharesOutstandingFilingForm": "10-Q",
+      "sharesOutstandingAccessionStatus": "resolved",
+      "sharesOutstandingAccessionNote": null,
+      "sharesOutstandingDerivation": "one_statement",
+      "otherShareClasses": [],
+      "asOfDateKind": "not_recorded",
+      "asOfDateForm": null,
+      "listedSecurity": "shares",
+      "adsRatio": null,
+      "adsRatioReason": "not_a_depositary_listing",
+      "floatUnit": "shares",
+      "floatUnitReason": "ordinary_listing",
+      "filingShareCount": {
+        "shares": 27688181,
+        "asOf": "2026-11-06",
+        "accession": "0001437749-26-036867",
+        "form": "10-Q",
+        "filingDate": "2026-11-13",
+        "concept": "dei:EntityCommonStockSharesOutstanding",
+        "unit": "shares",
+        "basis": "as_stated",
+        "splitsAfterAsOf": []
+      },
+      "filingShareCountReason": null,
+      "filingShareCountNote": null
+    }
+  }
+}

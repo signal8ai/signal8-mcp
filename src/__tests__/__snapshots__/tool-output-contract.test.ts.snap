@@ -1,0 +1,99 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`tool description/schema vs recorded output > 'get_company_profile' > description and input schema match the snapshot 1`] = `
+{
+  "description": "Get an enriched company profile by ticker symbol, former ticker or SEC CIK. Returns CIK, exchange, sector, industry, market cap, employee count, description, and other fundamental data in a lightweight response. Includes halted/haltCode/haltedAt trading-halt status on every call (false/null when trading normally, as are haltReason and resumptionAt); a halted-but-listed ticker reports delisted:false. \`sharesOutstanding\` is dated: \`sharesOutstandingAsOf\` + \`sharesOutstandingAsOfKind\` ("stated" = the issuer's statement date; "checked" = when it was last confirmed against a vendor; "none" = date not recorded) and a vendor-free \`sharesOutstandingSource\`. The count is only meaningful with its date. A null count means not measured; it does not mean zero. \`cik: null\` is a foreign issuer listed on US OTC that files nothing with the SEC (e.g. PGPHF): name, exchange and country come from reference data and every field Signal8 lacks is null. \`country\` / \`businessCountry\` {code, label, source} = where the company is HEADQUARTERED (source "company_profile", else "sec_address" from the address it files with the SEC); \`incorporation\` {code, label, group, offshore, usState, source} = where it is INCORPORATED (the same resolver as the domicile history data). They often differ (JEM: headquarters Hong Kong, incorporated Cayman). Null = not measured, never "US". Any other null field also means not measured, not zero.",
+  "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "additionalProperties": false,
+    "properties": {
+      "ticker": {
+        "description": "Company identifier: the current ticker (e.g. "AAPL"), a former ticker of a renamed or delisted company (e.g. "MIGI", now BGDE), or a numeric SEC CIK (e.g. "320193" or "0000320193"). A former ticker or a CIK is answered with a \`resolvedFrom\` block naming the current symbol.",
+        "maxLength": 20,
+        "minLength": 1,
+        "type": "string",
+      },
+    },
+    "required": [
+      "ticker",
+    ],
+    "type": "object",
+  },
+}
+`;
+
+exports[`tool description/schema vs recorded output > 'get_float' > description and input schema match the snapshot 1`] = `
+{
+  "description": "Get float data for a company: floatShares, floatDefinition, the as-of date and, when the headline float is withheld, the bounds and labelled stand-ins that replace it. Null, absent or withheld means not measured; it does not mean "no float", "no restricted shares" or zero. A numeric 0 is a measured zero, so the reason and marker fields ("floatWithheldReason", "restrictedBlockCount", "provenance", "direction") carry the verdict, not the value alone. The share count the float was judged against ("basisSharesOutstanding") is dated by "sharesOutstandingAsOf" and "sharesOutstandingAsOfKind" ("stated", "checked", or "none" = date not recorded) and "sharesOutstandingSource". "sharesOutstandingDerivation" says how that count was arrived at: "one_statement" (one filing or issuer press release states it) or "rolled_forward_from_filings" (no single filing states it; it is carried forward from several, so "sharesOutstandingAccession" is null and "sharesOutstandingAccessionStatus" is "derived_count"); null = not established. Share counts are whole shares. "floatDefinition": "tradeable" (shares outstanding minus affiliates minus restricted/unregistered blocks; filing-derived snapshot tickers), "non_affiliate" (the SEC I.B.6 figure, which includes restricted shares held by non-affiliates and is not a trader's float), "non_affiliate_estimate" (from ownership filings), "free_float" (vendor). Who counts as an affiliate (shares subtracted): on filing-derived snapshot figures, officers and directors, a holder filing Schedule 13D at 10% or more of the shares outstanding, and any holder with board representation or a control relationship the filings state. A passive Schedule 13G holder with none of those ties is not an affiliate at any size, so its shares stay in the float, and a 13D holder under 10% with no board seat or control link is not an affiliate either. This is narrower than the SEC's 10% presumption (every holder of 10% or more treated as an affiliate unless shown otherwise), so on an issuer with large 13G holders a float built on that presumption is smaller than Signal8's. Signal8 applies the 10% presumption only to a named 10%+ holder whose status the filings leave unresolved. On "non_affiliate_estimate" figures (computed from ownership filings), institutional 13G holders also stay in the float, while individuals above 5% and non-institutional 13G holders above 20% are subtracted. "floatDefinition" and "source" appear only on snapshot results; an absent floatDefinition means the figure is not a filing-derived tradeable float. "nonAffiliateFloatShares" (snapshot tickers) is the input that baby-shelf / I.B.6 math rests on; it is not tradeable supply, and the tradeable float is not an I.B.6 input. Precedence: when the snapshot carries any figure ("floatEstimate", "tradeableFloatCeiling", an "affiliateBasis" range), "floatShares" stays null and that figure is the answer. A lower tier fills "floatShares" (its own "source" and definition, with "snapshotFloatWithheldReason" as provenance context, not a second refusal) only when the snapshot has no figure, or its only figure is a trivial ceiling (at or above 99% of the share count), which is stripped. Floors, points, every "shares_outstanding_ceiling" and an "affiliate_sizing_estimate" (with its "reason" and "unsizedAffiliates") are kept. A lower tier that also answered appears as "otherSourceFloat" {floatShares, source, provenance:"other_source", floatDefinition, asOfDate}: a secondary other-source figure, not the float and not an input to arithmetic. A lower-tier figure that predates a split the snapshot names, predates recorded issuances of 10% or more of it, or falls outside the snapshot's bounds is refused: "fallbackRefusal" {reason, refusedSource, detail}. "floatShares" null with "floatWithheldReason" set and no lower-tier figure means no source could answer. Split reasons: "split_unconfirmed" = the filings announce a split after the figures and nothing yet confirms it took effect; "awaiting_post_split_count" = the reverse split is confirmed and the post-split share count has not been read yet. Neither is restated across the split. "failed_consistency_check" = the float failed the consistency check every surface runs (above the shares outstanding shown, dated before an unadjusted split, or a 10x move with no split or filing); "consistencyCheck" {figure, invariant, detail} says why. When "consistencyCheck.figure" is "shares", the float is kept and the share count beside it is the stale figure. Not measured, never zero. A point (bound "point", or a "floatEstimate" with "statedAsOf" {asOf, source, events[]}) is a plain number as of asOf, with the unsized later issuances in "statedAsOf.events" as its caveat. A ceiling, floor or range is not a float figure: it means the filings put the float at most or at least N. Stand-ins on a withheld result are not floats and are not inputs to a market cap, percent-of-float, short-interest ratio, screen, sort or comparison. (1) "tradeableFloatCeiling": the tradeable float is at most this (null = no bound, not 0). (2) "affiliateBasis.floatLowerBound" / "floatUpperBound": a range for the non-affiliate float (still including non-affiliate restricted shares); each end is null independently; on a published float it is context only. (3) "floatEstimate" {shares, basis, direction, confidence, rung, bound, asOf, reason, qualifier, offBasis, statedAsOf, staleness}: "basis" says what it rests on; "direction" "overstates" = the true float is at most shares, "understates" = at least, "unknown"; "rung" names the ladder step; rung "best_estimate" is the most likely figure when every filing rung withheld ("basisKind" = what it rests on, "assumptions" = how each unsized holder was treated), an estimate and not a measurement; "qualifier" is the caveat that belongs with the figure. "offBasis": "pre_split_as_filed" (as of asOf, before "splitsAfter" [{ratio, effectiveDate, status}]), "ordinary_shares_unconverted" (ordinary shares, not ADSs), "count_predates_issuances" (dated cover count "countSource", later issuances uncounted); an offBasis figure is accurate only with its label and is not comparable with a price, market cap, another float or a threshold. "staleness" flags a point older than 12 months or post-dated by a known issuance. An estimate never becomes floatShares. Unrelated to the boolean "floatEstimated" (a published floatShares back-derived from a USD public-float disclosure). (4) "vendorFallback" {floatShares, provenance:"vendor", floatDefinition:"free_float", asOfDate, splitAdjusted}: a third-party free float as of its date, not Signal8's float. "restrictedShares" null means not measured (a block exists whose size the filings leave unstated), not zero; "restrictedBlockCount" 0 is a measured answer. "affiliateBasisStale" (basisSpanDays, affiliateAnchorDate) labels an affiliate table materially older than the share count. "tradeableBasis": "convention_conservative" means a published convention resolved the figure (see "tradeableConvention"), so it is not exact. "otherShareClasses" (null = not measured, [] = none stated) lists each other class of common equity the issuer's filings state: {designation, listing, sharesAsStated, asOf, basis, sharesCurrent, rebased, splitsSinceAsOf, splitsApplied, basisRefusal, source}. "basis" "as_stated": no split since asOf; "rebased": "sharesCurrent" is the filed count moved onto today's split basis by "splitsApplied"; "pre_split_statement": a later split exists and the count was not moved ("sharesCurrent" null), so "sharesAsStated" is only what the filing stated on "asOf" and is not a current count; "not_stated": no positive count. The classes publish even when the float itself is withheld. Dates: "asOfDate" is YYYY-MM-DD or null and "asOfDateKind" says what it is ("newest_filing_read", "stated_measurement_date", "public_float_measurement_date", "prospectus_filing_date", "ownership_table_filing_date" with the form in "asOfDateForm", "newest_ownership_filing", "vendor_effective_date"; with no date: "not_stated" or "not_recorded"; "no_figure"). A third-party figure with no stated date carries "retrievedOn", the day it was last fetched, which is not an as-of date. "nonAffiliateFloatShares" is dated by "nonAffiliateFloatAsOf"; "floatEstimate", "vendorFallback" and "otherSourceFloat" carry their own "asOfDateKind". Units: "listedSecurity" ("ads" or "shares") is what trades under the ticker; "floatUnit" ("ads", "shares", or null with "floatUnitReason") is what the headline figures count; "adsRatio" is ordinary shares per ADS as the issuer's filings state it (null with "adsRatioReason" when not established). A null unit means not established, never either unit: a third-party or ownership-derived float on an ADS listing is null. "otherSourceFloat" and "vendorFallback" carry their own "unit". When enabled, "filingShareCount" is the newest share count the issuer's own XBRL filings state (cover count, with "accession", "form", "filingDate" and "asOf"), a reference beside the float that changes no other field; null with "filingShareCountReason" when none is held.",
+  "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "additionalProperties": false,
+    "properties": {
+      "ticker": {
+        "description": "Company identifier: the current ticker (e.g. "AAPL"), a former ticker of a renamed or delisted company (e.g. "MIGI", now BGDE), or a numeric SEC CIK (e.g. "320193" or "0000320193"). A former ticker or a CIK is answered with a \`resolvedFrom\` block naming the current symbol.",
+        "maxLength": 20,
+        "minLength": 1,
+        "type": "string",
+      },
+    },
+    "required": [
+      "ticker",
+    ],
+    "type": "object",
+  },
+}
+`;
+
+exports[`tool description/schema vs recorded output > 'get_float_history' > description and input schema match the snapshot 1`] = `
+{
+  "description": "Get a company's float on past dates. Two series, chosen with "basis". "daily" (default): one sample per trade date (float shares, shares outstanding, and the source the float came from), recorded going forward since mid-2026 and not backfilled, so early or absent history is expected and an empty rows array is a normal result. Each row carries "source" ("computed", "sec_10k" or a market-data vendor tier) because float quality varies; rows from Signal8's own filing-derived figures use the same affiliate rule as the current float (passive Schedule 13G institutions stay in the float). "filings": a float history rebuilt from SEC filings back to 2023, one point per filing date: shares outstanding minus shares held by affiliates (officers and directors, holders filing Schedule 13D, holders tied to the board (a director at the holder, or a right to name one) whatever schedule they file, and 10%+ holders with no passive Schedule 13G; other passive 13G holders stay in the float at any size, which is narrower than the SEC's 10% presumption, so a float built on that presumption is smaller on an issuer with large 13G holders). Each point is the float as of its own date, on that date's split basis (not adjusted for later splits). Every point carries "calc" (the subtraction, line by line) and "sources" (the filings it is built from, with verbatim quotes and links). "source" is "ownership_table" (a proxy or 10-K ownership table), "snapshot" (a dated dilution analysis) or "rolled" (a later quarterly share count, minus the last table's holdings adjusted for insider Form 4 trades and Schedule 13D changes). A point with "floatRange" {low, high} and floatShares null is a range whose two bounds are the measurement; it has no midpoint value. "flags" state the assumptions behind a point (for example affiliated holders carried at their last table level). A date with no point was not measured, which is not a float of zero or an unchanged float. Any null field in a row or point also means not measured, not zero.",
+  "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "additionalProperties": false,
+    "properties": {
+      "basis": {
+        "description": ""daily" (default): recorded daily samples since mid-2026. "filings": points rebuilt from SEC filings since 2023, each with its calculation and cited filings.",
+        "enum": [
+          "daily",
+          "filings",
+        ],
+        "type": "string",
+      },
+      "days": {
+        "description": "basis "daily" only: lookback window in trade dates. Default 90, clamped to 1-730.",
+        "type": "integer",
+      },
+      "ticker": {
+        "description": "Company identifier: the current ticker (e.g. "AAPL"), a former ticker of a renamed or delisted company (e.g. "MIGI", now BGDE), or a numeric SEC CIK (e.g. "320193" or "0000320193"). A former ticker or a CIK is answered with a \`resolvedFrom\` block naming the current symbol.",
+        "maxLength": 20,
+        "minLength": 1,
+        "type": "string",
+      },
+    },
+    "required": [
+      "ticker",
+    ],
+    "type": "object",
+  },
+}
+`;
+
+exports[`tool description/schema vs recorded output > 'get_split_history' > description and input schema match the snapshot 1`] = `
+{
+  "description": "Get stock split history for a company including forward and reverse splits with dates, ratios, type classification, and cumulative 2-year reverse split ratio. Relevant for Nasdaq/NYSE minimum bid-price compliance (1:250 cumulative reverse-split cap). A null \`cumulativeReverseSplitRatio2yr\` means the cumulative cannot be stated, which is not the same as no reverse splits; \`cumulativeWithheldReason\` distinguishes the two. \`unconfirmed_splits_in_window\` means at least one in-window reverse split is evidenced by only one source, so no cumulative is defensible: the confirmed splits alone would understate it, and understating a cumulative can put an issuer that breaches the 1:250 cap under it. Each row also carries \`confirmed\`; a \`confirmed: false\` split appears only in the announcement calendar, which retains every announcement and retracts none, so it is usually an amended or superseded announcement and occasionally a real split the effected-splits ledger missed. Both are returned. On an ADS issuer whose own filings date every ADS ratio change, each matched by a confirmed row, and whose changes multiply to its stated current ratio, an unconfirmed row inside that span carries \`supersededBy: "ads_ratio_chain"\` (the ratio leaves no room for it) and is counted in \`supersededSplitCount\`, not \`unconfirmedSplitCount\`, so it no longer withholds the cumulative. \`ratioDisplay\` and \`type\` are likewise null for a ratio whose exact factor cannot be determined. Not every vendor "split" is a split: stock dividends and other distributions under 25%, spin-off price factors and consolidations under 1.5x are returned in \`nonSplitAdjustments\` (each with a \`kind\` and \`meaning\`), not in \`splits\`, and are excluded from \`totalSplits\`, \`reverseSplitCount\` and the cumulative. They are not splits. Scope: dated splits only, i.e. splits that executed plus calendar announcements that carry a date. A reverse split that was proposed, is waiting on a shareholder vote, or was approved with no effective date set is not listed here; those stages are in the reverse-split lifecycle data (per ticker and across tickers). Any other null field means not measured, not zero.",
+  "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "additionalProperties": false,
+    "properties": {
+      "ticker": {
+        "description": "Stock ticker symbol (e.g., AAPL, TSLA)",
+        "type": "string",
+      },
+    },
+    "required": [
+      "ticker",
+    ],
+    "type": "object",
+  },
+}
+`;

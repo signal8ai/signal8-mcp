@@ -42,6 +42,15 @@ const ALL_TOOLS = [
   'get_dilution_snapshot',
 ];
 
+/**
+ * The financing-restrictions tools (2026-12-26) live in the same file but read
+ * financing_offerings, not the snapshot: no `not_covered`, no `meta`. Their
+ * own contract (status model, dates, coverage) is pinned in
+ * `src/__tests__/financing-restrictions.test.ts`; here only registration and
+ * the shared Pro / read-only checks.
+ */
+const FINANCING_TOOLS = ['get_expiring_restrictions', 'get_financing_restrictions'];
+
 describe('dilution tools', () => {
   let server: CapturingServer;
   let client: MockClient;
@@ -57,8 +66,15 @@ describe('dilution tools', () => {
 
   /* ── registration shape ──────────────────────────────────── */
 
-  it('registers all 8 dilution tools', () => {
-    expect(server.tools.map((t) => t.name).sort()).toEqual([...ALL_TOOLS].sort());
+  it('registers all 8 dilution tools plus the 2 financing-restrictions tools', () => {
+    expect(server.tools.map((t) => t.name).sort()).toEqual([...ALL_TOOLS, ...FINANCING_TOOLS].sort());
+  });
+
+  it.each(FINANCING_TOOLS)('%s states the Signal8 Pro tier requirement', (name) => {
+    const d = toolMap.get(name)!.config.description!;
+    expect(d).toContain('Signal8 Pro');
+    expect(d).toContain('FEATURE_NOT_AVAILABLE');
+    expect(d).not.toContain('ADDON_REQUIRED');
   });
 
   it('every tool is read-only and carries title, description, inputSchema', () => {

@@ -34,6 +34,7 @@ import {
   type McpBrand,
 } from './brand.js';
 import { browserLandingUrl } from './browser-landing.js';
+import { detectClientFromRequest } from './client-policy.js';
 import { isDiscoveryOnly, requiresUpfrontAuth } from './discovery-methods.js';
 import { createMcpServer } from './server.js';
 import { VERSION } from './version.js';
@@ -298,7 +299,7 @@ function sendAuthChallenge(req: Request, res: Response): void {
  * Each request:
  * 1. Extracts the Bearer token from the Authorization header
  * 2. Creates an API client authenticated with that key
- * 3. Creates a fresh McpServer for this host's brand
+ * 3. Creates a fresh McpServer for this host's brand and this client's policy
  * 4. Creates a stateless StreamableHTTPServerTransport
  * 5. Connects server to transport and handles the request
  */
@@ -322,8 +323,12 @@ app.post('/mcp', async (req: Request, res: Response) => {
     // fails closed (backend 401), never leaking data.
     const apiKey = authHeader ? extractBearerToken(authHeader) : '';
     const brand = brandOf(req);
-    const client = createApiClient(apiKey, brand.id);
-    const server = createMcpServer(client, brand);
+    // Per-client tool policy (client-policy.ts): ChatGPT and Claude get a
+    // smaller tool set, decided from clientInfo, User-Agent and the OAuth
+    // client the token was issued to. The strictest signal wins.
+    const clientKind = detectClientFromRequest(req.headers, req.body, apiKey);
+    const client = createApiClient(apiKey, brand.id, clientKind);
+    const server = createMcpServer(client, brand, clientKind);
 
     // Stateless transport: no session ID generator means no session management
     const transport = new StreamableHTTPServerTransport({

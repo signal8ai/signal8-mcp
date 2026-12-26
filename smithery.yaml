@@ -11,8 +11,11 @@ startCommand:
       signal8ApiKey:
         type: string
         description: >-
-          Signal8 API key (starts with sk_live_ or sk_test_). API keys are
-          included with Signal8 Pro; create one at
+          Signal8 API key (starts with sk_live_ or sk_test_). A free Signal8
+          account can create 1 API key (10 calls a day on the free tools, plus
+          1 Octo question a day with ask_octo, shared with the Signal8 app) and
+          Signal8 Pro up to 3 with every tool, including draft_order, which
+          prepares a stock order you confirm on Signal8; create one at
           https://signal8.ai/developer/api-keys.
       signal8ApiUrl:
         type: string

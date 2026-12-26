@@ -34,6 +34,13 @@ export interface ApiClientConfig {
    * Omitted ⇒ no header (stdio / library use), which the backend treats as a plain
    * API key. */
   brand?: string;
+  /**
+   * Which assistant the hosted MCP request came from (client-policy.ts:
+   * chatgpt | claude | other), sent as `X-Signal8-MCP-Client` so backend
+   * refusals use the wording that client may show (backend
+   * services/mcp/mcp-client-context.ts). Omitted ⇒ no header.
+   */
+  clientKind?: string;
 }
 
 export class Signal8ApiClient {
@@ -44,7 +51,10 @@ export class Signal8ApiClient {
   constructor(config: ApiClientConfig) {
     this.baseUrl = config.baseUrl.replace(/\/$/, '');
     this.apiKey = config.apiKey;
-    this.brandHeaders = config.brand ? { 'X-Signal8-MCP-Brand': config.brand } : {};
+    this.brandHeaders = {
+      ...(config.brand ? { 'X-Signal8-MCP-Brand': config.brand } : {}),
+      ...(config.clientKind ? { 'X-Signal8-MCP-Client': config.clientKind } : {}),
+    };
   }
 
   /** True when a credential (API key or OAuth access token) was supplied. */

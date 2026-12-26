@@ -160,11 +160,25 @@ export function registerCompanyDataTools(server: McpServer, client: Signal8ApiCl
         '"restrictedBlockCount", "provenance", "direction") carry the verdict, not the value alone. The ' +
         'share count the float was judged against ("basisSharesOutstanding") is dated by ' +
         '"sharesOutstandingAsOf" and "sharesOutstandingAsOfKind" ("stated", "checked", or "none" = date ' +
-        'not recorded) and "sharesOutstandingSource". "floatDefinition": "tradeable" (shares outstanding ' +
+        'not recorded) and "sharesOutstandingSource". "sharesOutstandingDerivation" says how that count was ' +
+        'arrived at: "one_statement" (one filing or issuer press release states it) or ' +
+        '"rolled_forward_from_filings" (no single filing states it; it is carried forward from several, so ' +
+        '"sharesOutstandingAccession" is null and "sharesOutstandingAccessionStatus" is "derived_count"); null ' +
+        '= not established. Share counts are whole shares. "floatDefinition": "tradeable" (shares outstanding ' +
         'minus affiliates minus restricted/unregistered blocks; filing-derived snapshot tickers), ' +
         '"non_affiliate" (the SEC I.B.6 figure, which includes restricted shares held by non-affiliates ' +
         'and is not a trader\'s float), "non_affiliate_estimate" (from ownership filings), "free_float" ' +
-        '(vendor). "floatDefinition" and "source" appear only on snapshot results; an absent ' +
+        '(vendor). Who counts as an affiliate (shares subtracted): on filing-derived snapshot figures, ' +
+        'officers and directors, a holder filing Schedule 13D at 10% or more of the shares outstanding, and ' +
+        'any holder with board representation or a control relationship the filings state. A passive ' +
+        'Schedule 13G holder with none of those ties is not an affiliate at any size, so its shares stay in ' +
+        'the float, and a 13D holder under 10% with no board seat or control link is not an affiliate ' +
+        'either. This is narrower than the SEC\'s 10% presumption (every holder of 10% or more treated as an ' +
+        'affiliate unless shown otherwise), so on an issuer with large 13G holders a float built on that ' +
+        'presumption is smaller than Signal8\'s. Signal8 applies the 10% presumption only to a named 10%+ ' +
+        'holder whose status the filings leave unresolved. On "non_affiliate_estimate" figures (computed from ' +
+        'ownership filings), institutional 13G holders also stay in the float, while individuals above 5% and ' +
+        'non-institutional 13G holders above 20% are subtracted. "floatDefinition" and "source" appear only on snapshot results; an absent ' +
         'floatDefinition means the figure is not a filing-derived tradeable float. ' +
         '"nonAffiliateFloatShares" (snapshot tickers) is the input that baby-shelf / I.B.6 math rests on; ' +
         'it is not tradeable supply, and the tradeable float is not an I.B.6 input. Precedence: when the ' +
@@ -182,7 +196,11 @@ export function registerCompanyDataTools(server: McpServer, client: Signal8ApiCl
         '"floatShares" null with "floatWithheldReason" set and no lower-tier figure means no source could ' +
         'answer. Split reasons: "split_unconfirmed" = the filings announce a split after the figures and ' +
         'nothing yet confirms it took effect; "awaiting_post_split_count" = the reverse split is confirmed ' +
-        'and the post-split share count has not been read yet. Neither is restated across the split. A point (bound "point", or a "floatEstimate" with "statedAsOf" {asOf, source, events[]}) ' +
+        'and the post-split share count has not been read yet. Neither is restated across the split. ' +
+        '"failed_consistency_check" = the float failed the consistency check every surface runs (above ' +
+        'the shares outstanding shown, dated before an unadjusted split, or a 10x move with no split or ' +
+        'filing); "consistencyCheck" {figure, invariant, detail} says why. When "consistencyCheck.figure" ' +
+        'is "shares", the float is kept and the share count beside it is the stale figure. Not measured, never zero. A point (bound "point", or a "floatEstimate" with "statedAsOf" {asOf, source, events[]}) ' +
         'is a plain number as of asOf, with the unsized later issuances in "statedAsOf.events" as its ' +
         'caveat. A ceiling, floor or range is not a float figure: it means the filings put the float at ' +
         'most or at least N. Stand-ins on a withheld result are not floats and are not inputs to a market ' +
@@ -281,19 +299,24 @@ export function registerCompanyDataTools(server: McpServer, client: Signal8ApiCl
         '"daily" (default): one sample per trade date (float shares, shares outstanding, and the source ' +
         'the float came from), recorded going forward since mid-2026 and not backfilled, so early or ' +
         'absent history is expected and an empty rows array is a normal result. Each row carries ' +
-        '"source" ("computed", "sec_10k" or a market-data vendor tier) because float quality varies. ' +
+        '"source" ("computed", "sec_10k" or a market-data vendor tier) because float quality varies; ' +
+        'rows from Signal8\'s own filing-derived figures use the same affiliate rule as the current float ' +
+        '(passive Schedule 13G institutions stay in the float). ' +
         '"filings": a float history rebuilt from SEC filings back to 2023, one point per filing date: ' +
         'shares outstanding minus shares held by affiliates (officers and directors, holders filing Schedule ' +
         '13D, holders tied to the board (a director at the holder, or a right to name one) whatever schedule they file, ' +
-        'and 10%+ holders with no passive Schedule 13G; other passive 13G holders stay in the float). Each point is the ' +
+        'and 10%+ holders with no passive Schedule 13G; other passive 13G holders stay in the float at any size, ' +
+        'which is narrower than the SEC\'s 10% presumption, so a float built on that presumption is smaller on an ' +
+        'issuer with large 13G holders). Each point is the ' +
         'float as of its own date, on that date\'s split basis (not adjusted for later splits). Every ' +
         'point carries "calc" (the subtraction, line by line) and "sources" (the filings it is built ' +
         'from, with verbatim quotes and links). "source" is "ownership_table" (a proxy or 10-K ownership table), ' +
         '"snapshot" (a dated dilution analysis) or "rolled" (a later quarterly share count, minus the last ' +
-        'table\'s holdings adjusted for insider Form 4 trades and Schedule 13D changes). A point with floatLow/floatHigh and no ' +
-        'floatShares is a range whose two bounds are the measurement; it has no midpoint value. "flags" ' +
+        'table\'s holdings adjusted for insider Form 4 trades and Schedule 13D changes). A point with "floatRange" {low, high} and ' +
+        'floatShares null is a range whose two bounds are the measurement; it has no midpoint value. "flags" ' +
         'state the assumptions behind a point (for example affiliated holders carried at their last table ' +
-        'level). A date with no point was not measured, which is not a float of zero or an unchanged float.',
+        'level). A date with no point was not measured, which is not a float of zero or an unchanged float. ' +
+        'Any null field in a row or point also means not measured, not zero.',
       inputSchema: z.object({
         ticker: companyIdSchema,
         days: z

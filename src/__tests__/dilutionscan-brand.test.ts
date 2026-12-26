@@ -91,8 +91,11 @@ describe('DilutionScan tool set', () => {
     const dead: string[] = [];
     for (const t of server.tools) {
       const desc = String((t.config as { description?: unknown }).description ?? '');
-      for (const ref of desc.match(/\b(?:get|search|screen|lookup|define|list|find)_[a-z0-9_]+\b/g) ?? []) {
-        if (!exposed.has(ref)) dead.push(`${t.name} -> ${ref}`);
+      for (const m of desc.matchAll(/\b(?:get|search|screen|lookup|define|list|find)_[a-z0-9_]+\b/g)) {
+        // A double-quoted payload value ("lookup_failed") is not a tool reference.
+        const at = m.index ?? 0;
+        if (desc[at - 1] === '"' && desc[at + m[0].length] === '"') continue;
+        if (!exposed.has(m[0])) dead.push(`${t.name} -> ${m[0]}`);
       }
     }
     expect(dead).toEqual([]);
@@ -143,6 +146,10 @@ describe('DilutionScan tool set', () => {
     expect(
       scrubUnexposedToolReferences('Rows for a company. See get_b for more. Read with get_a.', exposed),
     ).toBe('Rows for a company. Read with get_a.');
+    // A quoted payload value shaped like a tool name is not a tool reference.
+    expect(
+      scrubUnexposedToolReferences('Rows. `reason: "lookup_failed"` = not measured. More.', exposed),
+    ).toBe('Rows. `reason: "lookup_failed"` = not measured. More.');
   });
 
   it('includes all seven dilution tools and none of the politics / donor surface', () => {

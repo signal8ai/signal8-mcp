@@ -77,7 +77,7 @@ export function registerScreenerTools(server: McpServer, client: Signal8ApiClien
         'when trading normally); excludeHalted=true drops currently-halted tickers. Where a company is ' +
         'INCORPORATED: domicile filters by jurisdiction of incorporation (e.g. "cayman", "bvi", "offshore", ' +
         '"E9", "Hong Kong"), and each row carries incorporation {code, label, group, offshore, usState, ' +
-        'source} from the same resolver as get_domicile_history (the company\'s own newer annual cover or ' +
+        'source} from the same resolver as the domicile history data (the company\'s own newer annual cover or ' +
         'quoted completed move wins over a stale EDGAR record). incorporation null = not measured, never ' +
         '"US"; a company left out of a domicile screen because it is not measured is not a finding that it ' +
         'is incorporated elsewhere. Where a company is HEADQUARTERED (where it operates; a Cayman holding ' +
@@ -85,9 +85,8 @@ export function registerScreenerTools(server: McpServer, client: Signal8ApiClien
         '"Malaysia", "CN,HK", "non_us"), and each row carries businessCountry {code, label, source} (source ' +
         '"company_profile", or "sec_address" = the address the company files with the SEC when the profile has ' +
         'none; a foreign company\'s US address is never used); null = not ' +
-        'measured. Use businessCountry for "Hong Kong / Malaysian / Chinese companies" and domicile for ' +
-        '"companies incorporated in Cayman". For a company\'s domicile moves use get_domicile_history; for companies ' +
-        'moving offshore use get_offshore_domicile_moves; for every company that moved anywhere use get_domicile_moves.',
+        'measured. businessCountry answers "Hong Kong / Malaysian / Chinese companies"; domicile answers ' +
+        '"companies incorporated in Cayman". A company\'s domicile moves are not in these rows.',
       inputSchema: z.object({
         // Text / enum filters
         country: z.enum(['US', 'CA', 'all']).optional().describe(

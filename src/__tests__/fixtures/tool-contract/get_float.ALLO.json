@@ -1,0 +1,144 @@
+{
+  "data": {
+    "ticker": "ALLO",
+    "float": {
+      "floatShares": null,
+      "source": "dilution-snapshot",
+      "asOfDate": null,
+      "floatEstimated": false,
+      "floatDefinition": "tradeable",
+      "floatWithheldReason": "affiliate_figure_declined",
+      "floatEstimate": {
+        "shares": 327854371,
+        "basis": "Shares outstanding (346,467,307 as of 2026-11-03) less 9,998,517 shares held by the 2 affiliates the filings size, less 8,614,419 shares the holders’ own filings state for affiliates the extraction could not size. 8 established affiliates have no holding the extraction could size; each is treated as follows: David Chang, M.D., Ph.D. (director (former CEO)) sized at 5,650,599 shares from the Form 3/4 holding filed 2026-12-21 (Form 4 0001611024-26-000007); Zachary Roberts, M.D., Ph.D. (President, CEO and director) sized at 707,924 shares from the Form 3/4 holding filed 2026-12-21 (Form 4 0001851044-26-000007); Geoffrey Parker (CFO) sized at 1,045,877 shares from the Form 3/4 holding filed 2026-10-23 (Form 4 0001491874-26-000005); Earl Douglas (SVP, General Counsel) sized at 615,025 shares from the Form 3/4 holding filed 2026-12-21 (Form 4 0001362155-26-000004); Annie Yoshiyama (SVP Finance, Principal Accounting Officer) sized at 124,517 shares from the Form 3/4 holding filed 2026-04-23 (Form 4 0001835208-26-000003); Elizabeth Barrett; John DeYoung; Franz Humer, Ph.D.; Stephen Mayo, Ph.D. (directors) sized at 339,196 shares from the Form 3/4 holding filed 2026-12-21 (Form 4 0001548072-26-000004); Deborah Messemer; Vicki Sato, Ph.D.; Owen Witte, M.D. (directors) sized at 131,281 shares from the Form 3/4 holding filed 2026-12-22 (Form 4 0001754424-26-000005); Ben Beneski (SVP, Chief Technical Officer): no Form 3/4, Schedule 13D/13G or ownership table in the filings read reports a holding; assumed to hold none. Any holding assumed at none would lower the float if it exists.",
+        "direction": "overstates",
+        "confidence": "low",
+        "rung": "affiliate_sizing_estimate",
+        "bound": "point",
+        "asOf": "2026-11-03",
+        "sharesOutstanding": 346467307,
+        "reason": "Estimate: assumes Ben Beneski holds none (no ownership filing reported); sizes David Chang, M.D., Ph.D. at 5,650,599 (Form 3/4); Zachary Roberts, M.D., Ph.D. at 707,924 (Form 3/4); Geoffrey Parker at 1,045,877 (Form 3/4); Earl Douglas at 615,025 (Form 3/4); Annie Yoshiyama at 124,517 (Form 3/4); Elizabeth Barrett; John DeYoung; Franz Humer, Ph.D.; Stephen Mayo, Ph.D. at 339,196 (Form 3/4); Deborah Messemer; Vicki Sato, Ph.D.; Owen Witte, M.D. at 131,281 (Form 3/4)",
+        "unsizedAffiliates": [
+          {
+            "holder": "Ben Beneski",
+            "role": "SVP, Chief Technical Officer",
+            "since": "2025-03-01"
+          }
+        ],
+        "sizedAffiliateShares": 9998517,
+        "sizedAffiliateCount": 2,
+        "qualifier": "estimate; 8 insiders not sized by the extraction: David Chang, M.D., Ph.D.; Zachary Roberts, M.D., Ph.D.; Geoffrey Parker; Earl Douglas; Ben Beneski; Annie Yoshiyama; Elizabeth Barrett; John DeYoung; Franz Humer, Ph.D.; Stephen Mayo, Ph.D.; Deborah Messemer; Vicki Sato, Ph.D.; Owen Witte, M.D.",
+        "assumptions": [
+          {
+            "holder": "David Chang, M.D., Ph.D.",
+            "role": "director (former CEO)",
+            "treatment": "sized_by_form_3_4",
+            "shares": 5650599,
+            "asOf": "2026-12-21",
+            "evidence": "Form 4 0001611024-26-000007"
+          },
+          {
+            "holder": "Zachary Roberts, M.D., Ph.D.",
+            "role": "President, CEO and director",
+            "treatment": "sized_by_form_3_4",
+            "shares": 707924,
+            "asOf": "2026-12-21",
+            "evidence": "Form 4 0001851044-26-000007"
+          },
+          {
+            "holder": "Geoffrey Parker",
+            "role": "CFO",
+            "treatment": "sized_by_form_3_4",
+            "shares": 1045877,
+            "asOf": "2026-10-23",
+            "evidence": "Form 4 0001491874-26-000005"
+          },
+          {
+            "holder": "Earl Douglas",
+            "role": "SVP, General Counsel",
+            "treatment": "sized_by_form_3_4",
+            "shares": 615025,
+            "asOf": "2026-12-21",
+            "evidence": "Form 4 0001362155-26-000004"
+          },
+          {
+            "holder": "Annie Yoshiyama",
+            "role": "SVP Finance, Principal Accounting Officer",
+            "treatment": "sized_by_form_3_4",
+            "shares": 124517,
+            "asOf": "2026-04-23",
+            "evidence": "Form 4 0001835208-26-000003"
+          },
+          {
+            "holder": "Elizabeth Barrett; John DeYoung; Franz Humer, Ph.D.; Stephen Mayo, Ph.D.",
+            "role": "directors",
+            "treatment": "sized_by_form_3_4",
+            "shares": 339196,
+            "asOf": "2026-12-21",
+            "evidence": "Form 4 0001548072-26-000004"
+          },
+          {
+            "holder": "Deborah Messemer; Vicki Sato, Ph.D.; Owen Witte, M.D.",
+            "role": "directors",
+            "treatment": "sized_by_form_3_4",
+            "shares": 131281,
+            "asOf": "2026-12-22",
+            "evidence": "Form 4 0001754424-26-000005"
+          },
+          {
+            "holder": "Ben Beneski",
+            "role": "SVP, Chief Technical Officer",
+            "treatment": "assumed_none_no_filing",
+            "shares": null,
+            "asOf": null,
+            "evidence": null
+          }
+        ],
+        "asOfDateKind": "stated_measurement_date"
+      },
+      "vendorFallback": null,
+      "basisSharesOutstanding": 346467307,
+      "sharesOutstandingAsOf": "2026-11-03",
+      "otherSourceFloat": {
+        "floatShares": 293632701,
+        "provenance": "other_source",
+        "floatDefinition": "free_float",
+        "asOfDate": "2026-11-12",
+        "asOfDateKind": "vendor_effective_date",
+        "asOfDateForm": null,
+        "unit": "shares",
+        "unitReason": "ordinary_listing"
+      },
+      "fallThroughEvaluated": true,
+      "sharesOutstandingAsOfKind": "stated",
+      "sharesOutstandingSource": "dilution-snapshot",
+      "sharesOutstandingAccession": "0001628280-26-071191",
+      "sharesOutstandingFilingDate": "2026-11-06",
+      "sharesOutstandingFilingForm": "10-Q",
+      "sharesOutstandingAccessionStatus": "resolved",
+      "sharesOutstandingAccessionNote": null,
+      "sharesOutstandingDerivation": "one_statement",
+      "otherShareClasses": [],
+      "asOfDateKind": "not_recorded",
+      "asOfDateForm": null,
+      "listedSecurity": "shares",
+      "adsRatio": null,
+      "adsRatioReason": "not_a_depositary_listing",
+      "floatUnit": "shares",
+      "floatUnitReason": "ordinary_listing",
+      "filingShareCount": {
+        "shares": 346467307,
+        "asOf": "2026-11-03",
+        "accession": "0001628280-26-071191",
+        "form": "10-Q",
+        "filingDate": "2026-11-06",
+        "concept": "dei:EntityCommonStockSharesOutstanding",
+        "unit": "shares",
+        "basis": "as_stated",
+        "splitsAfterAsOf": []
+      },
+      "filingShareCountReason": null,
+      "filingShareCountNote": null
+    }
+  }
+}

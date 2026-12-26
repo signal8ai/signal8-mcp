@@ -24,7 +24,10 @@ import { CapturingServer, createMockClient, type CapturedTool } from './helpers.
 // mcp.signal8.ai tools/list. Keep sorted; the count + "no unexpected tools"
 // assertions below guard drift.
 const EXPECTED_TOOLS = [
+  'ask_octo',
+  'create_pro_crypto_payment',
   'define_term',
+  'draft_order',
   'get_accumulation_snapshot',
   'get_analyst_consensus',
   'get_analyst_coverage',
@@ -39,11 +42,8 @@ const EXPECTED_TOOLS = [
   'get_clinical_trials',
   'get_company_profile',
   'get_compliance',
+  'get_crypto_payment_status',
   'get_delisting_determinations',
-  'get_distress_watch',
-  'get_domicile_history',
-  'get_domicile_moves',
-  'get_ssr_list',
   'get_dilution_coverage',
   'get_dilution_coverage_list',
   'get_dilution_history',
@@ -51,6 +51,9 @@ const EXPECTED_TOOLS = [
   'get_dilution_performance',
   'get_dilution_risk',
   'get_dilution_snapshot',
+  'get_distress_watch',
+  'get_domicile_history',
+  'get_domicile_moves',
   'get_donor_aggregates',
   'get_earnings',
   'get_earnings_calendar',
@@ -59,12 +62,14 @@ const EXPECTED_TOOLS = [
   'get_etf_bundle',
   'get_executives',
   'get_exhibit_content',
+  'get_expiring_restrictions',
   'get_filing_calendar',
   'get_filing_document',
   'get_filing_documents',
   'get_filing_exhibits',
   'get_filing_structured',
   'get_financials',
+  'get_financing_restrictions',
   'get_float',
   'get_float_history',
   'get_historical_prices',
@@ -93,9 +98,10 @@ const EXPECTED_TOOLS = [
   'get_live_rvol',
   'get_market_breadth',
   'get_market_metrics',
-  'get_market_regime_history',
   'get_market_news',
+  'get_market_regime_history',
   'get_news',
+  'get_octo_answer',
   'get_offering_statistics',
   'get_offshore_domicile_moves',
   'get_ownership',
@@ -123,6 +129,7 @@ const EXPECTED_TOOLS = [
   'get_post_earnings_movers',
   'get_premarket_scan_history',
   'get_premarket_scanner',
+  'get_premarket_watchlist',
   'get_price_target',
   'get_quote',
   'get_recent_congressional_votes',
@@ -138,6 +145,7 @@ const EXPECTED_TOOLS = [
   'get_short_interest',
   'get_split_history',
   'get_split_performance',
+  'get_ssr_list',
   'get_stock_offerings',
   'get_stock_price_change',
   'get_stream_events',
@@ -198,8 +206,11 @@ beforeAll(() => {
 /* ── Tool registration ────────────────────────────────────────────── */
 
 describe('tool registration', () => {
-  it('registers exactly 133 tools', () => {
-    expect(server.tools).toHaveLength(133);
+  it('registers exactly 142 tools', () => {
+    // 135 + create_pro_crypto_payment + get_crypto_payment_status (2026-12-26)
+    // + draft_order (2026-12-26) + ask_octo + get_octo_answer (2026-12-26)
+    // + get_financing_restrictions + get_expiring_restrictions (2026-12-26).
+    expect(server.tools).toHaveLength(142);
   });
 
   it.each(EXPECTED_TOOLS)('registers tool: %s', (name) => {
@@ -214,9 +225,14 @@ describe('tool registration', () => {
     expect(unexpected).toEqual([]);
   });
 
-  it('all tools have readOnlyHint: true annotation', () => {
+  it('all tools have readOnlyHint: true annotation, except the crypto payment creator, draft_order and ask_octo', () => {
+    // create_pro_crypto_payment creates an order and a deposit address,
+    // draft_order stores an order draft (never places one), and ask_octo starts
+    // a metered research run and saves a chat: the three tools that state
+    // readOnlyHint false (2026-12-26).
+    const WRITE = new Set(['create_pro_crypto_payment', 'draft_order', 'ask_octo']);
     const missing = server.tools
-      .filter((t) => t.config.annotations?.readOnlyHint !== true)
+      .filter((t) => !WRITE.has(t.name) && t.config.annotations?.readOnlyHint !== true)
       .map((t) => t.name);
     expect(missing).toEqual([]);
   });

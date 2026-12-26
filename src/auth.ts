@@ -6,8 +6,14 @@
  */
 
 import { Signal8ApiClient, Signal8ApiError, type ApiClientConfig } from './api-client.js';
+import { type EntitlementResponse } from './pro-gate.js';
 
-/** Response shape from the backend auth validation endpoint */
+/**
+ * @deprecated Shape of the never-mounted `/auth/validate` endpoint. Kept only so
+ * existing type imports from `@signal8ai/mcp` still compile; nothing returns it.
+ * `authenticateApiKey` now validates against `GET /account/entitlement`
+ * (see `EntitlementResponse` in pro-gate.ts).
+ */
 export interface AuthValidationResponse {
   valid: boolean;
   userId?: string;
@@ -34,9 +40,16 @@ export function getApiBaseUrl(): string {
  * Create an authenticated API client from an API key.
  * Validates the key by calling the backend; throws if invalid.
  *
+ * This answers "is this key real", not "does it have an API plan": a valid key
+ * on a free account resolves (each tool call then meets its own gate, and the
+ * free taster admits some of them).
+ *
  * @param apiKey - Signal8 API key (sk_live_xxx or sk_test_xxx)
  * @returns A configured Signal8ApiClient ready for use
- * @throws {Signal8ApiError} if the key is invalid or expired
+ * @throws {Signal8ApiError} `INVALID_API_KEY` (401) for a malformed key,
+ *   `UNAUTHORIZED` (401) when the API rejects the key as missing, bad, revoked
+ *   or expired. A 429, 5xx or network error is re-thrown unchanged, because it
+ *   says nothing about whether the key is valid.
  */
 export async function authenticateApiKey(apiKey: string): Promise<Signal8ApiClient> {
   if (!apiKey || !apiKey.startsWith('sk_')) {
@@ -54,11 +67,29 @@ export async function authenticateApiKey(apiKey: string): Promise<Signal8ApiClie
 
   const client = new Signal8ApiClient(config);
 
-  // Validate the key by calling GET /api/v1/auth/validate on the backend.
-  // This endpoint checks the API key and returns whether it is valid.
-  // If it does not exist yet, any authenticated endpoint will 401 on bad keys.
+  // Validate the key with GET /account/entitlement (backend
+  // routes/api/v1/account.ts), the same call the Pro gate makes. Until
+  // 2026-12-25 this called `/auth/validate`, which the backend never mounted,
+  // so every call failed with a 404 and no key could ever pass.
+  //
+  // How the answer maps (backend middleware/api-key-auth.ts):
+  //   401 - the ONLY status it sends for a missing, bad, revoked or expired
+  //         key (or a key whose owner row is gone) => UNAUTHORIZED.
+  //   403 - every 403 it sends (PRO_REQUIRED for an account with no API plan,
+  //         or a free-taster refusal) comes AFTER the key validated, and so do
+  //         the later public-router gates. A 403 therefore proves the key is
+  //         real: hand back the client.
+  //   429 / 5xx / network - re-thrown. An IP limiter or an outage can send
+  //         them, so they prove nothing about the key.
+  //
+  // ⚠️ For a free key this call is answered 403 PRO_REQUIRED, and api-key-auth
+  // records that as one `api_gate_denials` row (feature_gate/api_access), which
+  // counts toward the API refusal nudge email's threshold (50 refusals in 7
+  // days). There is no validation route or header the gate exempts (the rows
+  // carry no path), and the taster routes would spend one of the user's 10
+  // free daily calls instead, so one denial row per validation is accepted.
   try {
-    await client.get<AuthValidationResponse>('/auth/validate');
+    await client.get<EntitlementResponse>('/account/entitlement');
   } catch (error: unknown) {
     if (error instanceof Signal8ApiError && error.statusCode === 401) {
       throw new Signal8ApiError(
@@ -67,7 +98,9 @@ export async function authenticateApiKey(apiKey: string): Promise<Signal8ApiClie
         401,
       );
     }
-    // Re-throw connection errors etc. so caller can handle
+    if (error instanceof Signal8ApiError && error.statusCode === 403) {
+      return client;
+    }
     throw error;
   }
 
@@ -82,11 +115,12 @@ export async function authenticateApiKey(apiKey: string): Promise<Signal8ApiClie
  * @param apiKey - Signal8 API key
  * @returns A configured Signal8ApiClient
  */
-export function createApiClient(apiKey: string, brand?: string): Signal8ApiClient {
+export function createApiClient(apiKey: string, brand?: string, clientKind?: string): Signal8ApiClient {
   return new Signal8ApiClient({
     baseUrl: getApiBaseUrl(),
     apiKey,
     ...(brand ? { brand } : {}),
+    ...(clientKind ? { clientKind } : {}),
   });
 }
 

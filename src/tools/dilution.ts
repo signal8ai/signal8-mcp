@@ -2,7 +2,7 @@
  * Dilution MCP Tools
  *
  * Exposes the Signal8 dilution product — LLM-extracted, per-field-cited current-state
- * dilution data generated from SEC filing text, as eight read-only tools:
+ * dilution data generated from SEC filing text, as ten read-only tools:
  * - get_dilution_coverage:    cheap pre-check (is this ticker covered, how fresh, what tier)
  * - get_dilution_coverage_list: every covered company and when each was rebuilt (2026-11-23)
  * - get_dilution_risk:        0-100 pressure score, 4 levels, 7-component breakdown
@@ -11,6 +11,9 @@
  * - get_baby_shelf_capacity:  SEC Form S-3 Instruction I.B.6 raisable-now capacity
  * - get_dilution_performance: post-offering price performance
  * - get_dilution_history:     shares-outstanding + cash series with event overlays
+ * - get_financing_restrictions: one issuer's deal terms (ROFR + tail, standstill / VRT ban /
+ *                             lock-up, participation, registration rights), 2026-12-26
+ * - get_expiring_restrictions: live deal terms across issuers ending within N days, 2026-12-26
  *
  * THE DESCRIPTIONS BELOW ARE THE ENTIRE PER-TOOL CONTRACT AN LLM CONSUMER SEES. There is no
  * banner, no tooltip and no colour on this surface — a model reading a null and
@@ -117,6 +120,44 @@ const AS_OF =
   'and count it rather than mix split bases. ATM and equity-line share figures (sold-to-date, ' +
   'sales history) are as reported at the time of each sale, not rebased. Historical share-count ' +
   'and cash series, and `osGrowthFacts` with `basis: "as_filed"`, are as filed, not rebased.';
+
+/* ── Financing restrictions (2026-12-26) ─────────────────────────────────────── */
+
+/** The four sections get_financing_restrictions groups terms into. Wire contract with the backend `section` param. */
+export const FINANCING_RESTRICTION_SECTIONS = ['rofr', 'shareIssuanceRestrictions', 'participation', 'registrationRights'] as const;
+
+/**
+ * The status model of every financing-restriction row. There is no "none"
+ * status: the withdrawn 2026-09 ROFR data wrote "none" onto 7,464 companies,
+ * and a clause missing from the documents read is not evidence it does not
+ * exist (an unfiled engagement letter, a PIPE with no prospectus). Asserted
+ * by `__tests__/financing-restrictions.test.ts`.
+ */
+const RESTRICTION_STATUS =
+  'Each term row has a `status`: "present" (a clause was read and its quote matched the filing ' +
+  'verbatim); "not_found_in_docs_read" (not measured: no verified clause in the documents read, ' +
+  'which is not evidence the term is absent, so it is not a "none" or "no ROFR" finding); ' +
+  '"governing_doc_unfiled" (no clause read, and the filings point at an agreement that would govern ' +
+  'this term, such as an engagement letter, placement agency agreement or purchase agreement, that ' +
+  'was never filed, so the term is unknown); "unconfirmed" (two readers disagreed or a document was ' +
+  'not fetched; not measured either). There is no "none" status. `statusReason` says why a row has ' +
+  'its status, including a read-time demotion ("demoted at read: ...").';
+
+/** End dates are computed by code, coverage is partial. */
+const RESTRICTION_DATES_AND_COVERAGE =
+  '`ends` is computed in code from an event anchor (`anchorEvent`: closing, pricing, resale ' +
+  'registration effective, stockholder approval, engagement termination and others; `anchorDate` ' +
+  'when known) plus the `duration` {value, unit} stated in the quote; it is never a date a model ' +
+  'wrote. `endDateEstimated: true` means the anchor date was not stated and `ends` is an estimate ' +
+  '(`endDateEstimateKind` "about", or "no_earlier_than" for a term running from the later of two ' +
+  'events, a floor). `ends` null means not computable from what was read, not "no end". ' +
+  '`live` is true for a present, not superseded term whose end has not passed or is not measured. ' +
+  '`superseded: true` means a later grant replaced the row; `suspect: true` with `suspectReason` ' +
+  'flags a figure a read-time check doubted. Coverage and recall are partial: terms come from the ' +
+  'offering documents Signal8 read (8-K exhibits, purchase and placement agreements, 424B ' +
+  'prospectuses), not every deal is read, and a blind check measured about 96% precision and about ' +
+  '61% recall, so an issuer can carry terms that are not listed here, and an end date does not mean ' +
+  'the issuer is free to raise.';
 
 /**
  * Register the dilution tools on the MCP server.
@@ -439,7 +480,7 @@ export function registerDilutionTools(server: McpServer, client: Signal8ApiClien
         'was announced. `citations` is unchanged and its first entry is not the primary source. ' +
         'shelfs, s1_offerings and atms rows also carry `laterFilings` [{accession, form, filedAt, ' +
         'fileNumber, url}]: filings on the row\'s own SEC file number after it was filed (424B, ' +
-        'S-1/A, S-3/A, POS AM, EFFECT), newest first, matched by file number and NOT read into the ' +
+        'S-1/A, S-3/A, POS AM, EFFECT), newest first, matched by file number and not read into the ' +
         'row; atms list the parent shelf\'s filings (`laterFilingsBasis`). No file number = no ' +
         '`laterFilings` key; `laterFilingsReason: "lookup_failed"` = not measured. ' +
         'recent_offerings rows that cite no 8-K / 6-K can carry `announcementFiling` {accession, form, ' +
@@ -468,12 +509,22 @@ export function registerDilutionTools(server: McpServer, client: Signal8ApiClien
         'held-back split), "abeyance_clause_present" (no split is stated, but the deal\'s own documents ' +
         'hold shares above a beneficial-ownership limitation in abeyance, so `sharesIssued` is the deal ' +
         'total and may exceed what was delivered at closing) or null (neither found; this is not a finding ' +
-        'that no clause exists). Read the clause from `heldBackClauseEvidence` {evidence, quote, accession, ' +
+        'that no clause exists). The clause itself is in `heldBackClauseEvidence` {evidence, quote, accession, ' +
         'formType, filingDate, url}, set whenever `heldBackClause` is "abeyance_clause_present". ' +
         '`abeyanceClauseCitation` is only the extraction\'s own citation list: it is filled when the ' +
         'extraction cited the clause (`evidence` "extraction_citation") and stays [] when the clause was ' +
         'read from the deal\'s own filings (`evidence` "cited_document" or "same_accession_document", e.g. ' +
         'the inducement letter filed in the same accession). ' +
+        'Since 2026-12-13 rows may also carry more filed terms, null when not stated: warrants, convertibles and ' +
+        'preferred `registeredMaxSharesAtAssumedPrice` / `registeredMaxAssumedPrice` (a registration\'s maximum at ' +
+        'an ASSUMED price, never the share count); warrants `earlierStatedExercisePrice` (an older filing\'s ' +
+        'different figure; `exercisePrice` is the newest filing\'s); shelfs and s1_offerings ' +
+        '`carriedForwardShareCount` (the Rule 429 part of the cover total); s1_offerings agent-warrant percents and ' +
+        '`offeringPricePerShare`; elocs `initialAvailableDollars`; recent_offerings option terms (`optionHolder`, ' +
+        '`optionShares`, `optionExerciseStatus` and more), `maxSharesOffered` / `maxDollarsOffered` for an ' +
+        'offering sold over time, `priceRangeLow` / `priceRangeHigh`, `pricePerAds` / `adsIssued` and ' +
+        '`nonCashConsiderationDollars` (`grossProceedsDollars` stays cash). `extraTerms` resolves them and adds ' +
+        'computed figures: a remaining amount is "at most" with its as-of date. None enters any total. ' +
         'recent_offerings rows may carry `acquisitionConsideration`: "acquisition" means the filings state the ' +
         'shares were issued as consideration for an acquisition, merger or asset purchase (`acquisitionTarget` ' +
         'names what was acquired, "" when not named), so the row is not a capital raise; "none" means it is not ' +
@@ -483,7 +534,7 @@ export function registerDilutionTools(server: McpServer, client: Signal8ApiClien
         'not shares) with `ordinarySharesPerAds` (the ratio that registration states); the two ADS terms are ' +
         'null with `adsTermsWithheldReason` when the row moved split basis. preferred rows carry ' +
         '`statedValuePerShare` and may carry `liquidationPreferencePerShare`, two different per-preferred-share ' +
-        'terms. Each is null when the filings read do not state it, which is not a zero. ' +
+        'terms. Each is null when the filings read leave it unstated, which is not a zero. ' +
         'warrants, convertibles and preferred rows carry `moneyness` (in_the_money, at_the_money, ' +
         'out_of_the_money): a market price no older than 7 days (`moneynessPrice`, `moneynessPriceAsOf`)' +
         ' against the row\'s exercise or conversion price on one split basis; at_the_money means within' +
@@ -574,6 +625,17 @@ export function registerDilutionTools(server: McpServer, client: Signal8ApiClien
         '`minFloatFloorDollars` (a floor on that float, not the float) and, when cited, the ' +
         '`accession` and `formType` of the filing that stated the sale. Absent means no sale was ' +
         'excluded or the test did not run; it is never a statement that none qualified. ' +
+        '`floatUpperBoundSource` / `floatUpperBoundAsOf` identify which upper bound `floatUpperBoundShares` is ' +
+        '(`shares_outstanding`: shares outstanding on that date, since every non-affiliate share is ' +
+        'outstanding; `affiliate_basis`: shares outstanding less a stated affiliate floor). ' +
+        '`coverPublicFloat` is the issuer\'s 10-K cover public float as a dated statement (`asOf` = the ' +
+        'second-quarter measurement date): not today\'s float, not a bound, never used in the figures. ' +
+        '`raisableEstimate` is an ESTIMATE, labelled "estimated, if the baby-shelf rule applies": one ' +
+        'third of (measured non-affiliate float x highest close in the last 60 days) minus the trailing ' +
+        '12 months of I.B.6 sales, floored at 0, with every input and its date. Give it as "estimated ' +
+        '$X if the baby-shelf rule applies", never as the measured limit or as remaining; it is present ' +
+        'only when that float value is under $75M, and null (`raisableEstimateNullReason`) when an ' +
+        'input is not measured. ' +
         'A null remaining capacity is not measured, not zero. ' +
         ALWAYS_200 +
         ' ' +
@@ -659,7 +721,7 @@ export function registerDilutionTools(server: McpServer, client: Signal8ApiClien
         'and from `correction.filedAt` on the issuer\'s own figure for the date is `correction.shares`. ' +
         'Multi-class issuers: a point is the count of the class that trades under the requested ' +
         'ticker per the filing\'s cover listing (`classBasis` "listed_class", `shareClass`, the other ' +
-        'classes in `otherClasses`); when the filing does not say which class is listed, the sum ' +
+        'classes in `otherClasses`); when the filing leaves unstated which class is listed, the sum ' +
         '(`classBasis` "all_classes", itemised in `classes`) or a lone unattributed count ' +
         '("class_not_stated"). A cover count with no class named is the listed class when the same ' +
         'filing or a same-date amendment attaches that exact figure to the listed class only. ' +
@@ -702,5 +764,105 @@ export function registerDilutionTools(server: McpServer, client: Signal8ApiClien
     },
     async ({ ticker }) =>
       toolHandler(() => client.get(`/dilution/${encodeURIComponent(ticker)}/history`)),
+  );
+
+  /* ── get_financing_restrictions ─────────────────────────────────────────── */
+
+  server.registerTool(
+    'get_financing_restrictions',
+    {
+      title: 'Get Financing Restrictions (ROFR, Tail, Standstill, Lock-up)',
+      description:
+        'One company\'s financing terms from its offering documents, grouped into four sections. ' +
+        '`sections.rofr`: one row per bank per deal pairing the placement agent\'s or underwriter\'s ' +
+        'right of first refusal (`rofr`) with its tail fee period (`tail`); either side is null when ' +
+        'no row of that kind was stored for that bank in that deal. `sections.shareIssuanceRestrictions`: ' +
+        'the issuer\'s standstill on new issuances (`kind` "issuer_standstill"), its ban on variable rate ' +
+        'transactions ("vrt_ban") and lock-ups ("lockup"), each with the exempt issuances: `carveOuts` (the ' +
+        'stated exceptions; null means not stated in what was read, not "no exceptions"), `carveOutsStatus` ' +
+        '("stated"; "defined_term_only": the agreement names its exceptions only by a defined label whose ' +
+        'definition was not read, listed in `carveOutsUnresolvedTerms`; "not_stated") and ' +
+        '`carveOutsDefinition` {term, text, accession, url} when a label was resolved from its definition, ' +
+        'whose clauses are then the entries, verbatim). `sections.participation`: investors\' rights to take ' +
+        'part in later financings. `sections.registrationRights`: per deal whose rights are the buyers\' ' +
+        '(PIPE, convertible notes, warrant inducement, equity line, registered direct), the resale ' +
+        'registration terms: `status`, filing and effectiveness deadlines (value, unit, anchor, the ' +
+        'computed `date`, each with its quote), liquidated damages (`ratePct` null is not measured, not ' +
+        '0), demand and piggyback rights, and a `statusLine` ("effective" with the date, or ' +
+        '"deadline_passed" as of `checkedOn`); `registrationRights: null` on a deal means its ' +
+        'registration terms were not read. `served: false` with `reason: "not_enabled"` means the ' +
+        'section is switched off, not that the company has none. Every term row carries `kind`, ' +
+        '`status`, `holder` (the bank or investor group; null when not named), `duration`, ' +
+        '`anchorEvent`, `ends`, `quote` (the verbatim sentence), `accession`, `filingDate` (null when ' +
+        'the accession is not one of the deal\'s own filings) and `url` (the EDGAR document), plus ' +
+        '`deal` {primaryAccession, dealType, firstFiledAt, pricingDate, closingDate}. `offerings[]` lists ' +
+        'each deal read with its agents, gross proceeds, `referencedUnfiledDocs` (agreements the filings ' +
+        'cite that were never filed) and `documentsRead` (the filings read; empty means not recorded, ' +
+        'not that nothing was read). The optional `section` returns one section. ' +
+        RESTRICTION_STATUS +
+        ' ' +
+        RESTRICTION_DATES_AND_COVERAGE +
+        ' Returns HTTP 200 for unavailable data: `available: false` with `reason` "not_extracted" means ' +
+        'no offering of this company has been read yet, not that it has no restrictions; ' +
+        '"lookup_failed" is a failed read. An empty section on a company whose offerings were read means ' +
+        'no term of that kind was stored for those deals, which is not a finding that none exists. ' +
+        'Returns 503 FEATURE_DISABLED while the endpoint is switched off. ' +
+        ADDON,
+      inputSchema: z.object({
+        ticker: companyIdSchema,
+        section: z
+          .enum(FINANCING_RESTRICTION_SECTIONS)
+          .optional()
+          .describe('One section only: rofr, shareIssuanceRestrictions, participation or registrationRights. Omitted = all four.'),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ ticker, section }) =>
+      toolHandler(() =>
+        client.get(
+          `/dilution/${encodeURIComponent(ticker)}/financing-restrictions`,
+          section === undefined ? {} : { section },
+        ),
+      ),
+  );
+
+  /* ── get_expiring_restrictions ──────────────────────────────────────────── */
+
+  server.registerTool(
+    'get_expiring_restrictions',
+    {
+      title: 'Get Financing Restrictions Ending Soon (All Companies)',
+      description:
+        'Financing terms across every company Signal8 has read that are present, not superseded and ' +
+        'end within the next `days` days (1 to 365, default 90), soonest first: agent rights of first ' +
+        'refusal ("agent_rofr"), tail periods ("tail"), participation rights ("participation"), issuer ' +
+        'standstills ("issuer_standstill"), variable rate transaction bans ("vrt_ban") and lock-ups ' +
+        '("lockup"); `kind` narrows the list (comma-separated). Each row: `ticker`, `kind`, `holder` ' +
+        '(the bank or investor group; null when not named, and for issuer-bound terms), `ends`, ' +
+        '`anchorEvent`, `suspect`, `primaryAccession` (the deal), `quote`, `accession` and `url` (the ' +
+        'EDGAR filing index), and `sources` (every filing the same term was quoted from; one deal is ' +
+        'often filed two or three times, and rows with the same company, kind, end date and holder are ' +
+        'merged). Only terms with a computed end date are listed, so a term whose end is not measured ' +
+        'is absent from this list. `coverage.extractedOfferings` is how many offerings were read across ' +
+        'all companies; 0 means not measured, and an empty list then is not "nothing expiring". ' +
+        RESTRICTION_DATES_AND_COVERAGE +
+        ' Returns 503 FEATURE_DISABLED while the endpoint is switched off. ' +
+        ADDON,
+      inputSchema: z.object({
+        days: z.number().int().min(1).max(365).optional().describe('Window in days from today, 1 to 365. Default 90.'),
+        kind: z
+          .string()
+          .regex(/^(agent_rofr|tail|participation|issuer_standstill|vrt_ban|lockup)(,(agent_rofr|tail|participation|issuer_standstill|vrt_ban|lockup))*$/)
+          .optional()
+          .describe('Comma-separated: agent_rofr, tail, participation, issuer_standstill, vrt_ban, lockup. Omitted = all.'),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ days, kind }) => {
+      const params: Record<string, string> = {};
+      if (days !== undefined) params.days = String(days);
+      if (kind !== undefined) params.kind = kind;
+      return toolHandler(() => client.get('/dilution/financing-restrictions/expiring', params));
+    },
   );
 }
