@@ -2,8 +2,6 @@
 
 MCP server for SEC filings, insider trading (Form 4) and congressional (STOCK Act) trades data, for Claude, ChatGPT and Cursor.
 
-**Price:** free Signal8 account: 10 calls a day over OAuth sign-in; Signal8 Pro $29.50/mo ($294/yr) for every tool and the full API limits.
-
 [![npm](https://img.shields.io/npm/v/@signal8ai/mcp?label=npm)](https://www.npmjs.com/package/@signal8ai/mcp)
 [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-ai.signal8%2Fmcp-blue)](https://registry.modelcontextprotocol.io/v0/servers/ai.signal8%2Fmcp/versions)
 [![mcp.so](https://img.shields.io/badge/mcp.so-Signal8-6f42c1)](https://mcp.so/servers/signal8)
@@ -13,12 +11,54 @@ MCP server for SEC filings, insider trading (Form 4) and congressional (STOCK Ac
 
 Signal8 MCP server for SEC EDGAR filings, Form 4 insider trades, 13F institutional
 holdings, congressional STOCK Act trades and dilution data. It gives Claude,
-Cursor and any other Model Context Protocol client 132 read-only tools over the
+Cursor and any other Model Context Protocol client 142 tools (139 of them read-only; `ask_octo` asks Octo a metered research question; `create_pro_crypto_payment` creates a crypto payment for Signal8 Pro; `draft_order` drafts a brokerage order the user places on Signal8, and never places one itself) over the
 [Signal8](https://signal8.ai) API.
 
 - **Hosted:** `https://mcp.signal8.ai/mcp` (Streamable HTTP, API key or OAuth sign-in)
 - **Local:** `npx -y @signal8ai/mcp` (stdio)
 - **Registry name:** `ai.signal8/mcp` in the official MCP Registry
+
+## New in 0.27.0
+
+- **Ask Octo** (`ask_octo`, `get_octo_answer`): ask Signal8's AI research analyst a question in plain
+  English and get a written answer with numbered sources. Uses the same Octo allowance as the Signal8 app
+  (free account: 1 question a day). Long answers come back as `status: "running"` with a `threadId` to poll.
+- **Brokerage order drafts** (`draft_order`): prepares a US stock order for your own brokerage connected to
+  Signal8 and returns a confirm link. The tool never places an order. You open the link on Signal8, check
+  the order and press Place. Drafts work once and expire after 15 minutes. Needs Signal8 Pro.
+- **Per-client tool sets** on the hosted server: ChatGPT, Claude, Gemini, Perplexity and Grok get a reduced
+  set; see [Tools by AI app](#tools-by-ai-app) below.
+
+## New: ask Octo, Signal8's AI research analyst
+
+Ask a research question in plain English and get back a written answer with
+numbered sources, from the same Octo that runs at
+[signal8.ai/octo](https://signal8.ai/octo) and in the Octo app. Octo looks the
+data up itself (SEC filings and exhibits, dilution, float, short interest,
+insider and institutional trades, prices, news), so one question such as
+"Is ABCD likely to raise money soon, and how much could it issue?" replaces a
+dozen separate tool calls.
+
+| Tool | What it does |
+|------|--------------|
+| `ask_octo` | Asks Octo a question (or a follow-up in an earlier conversation, with `threadId`) and returns the answer in Markdown with numbered sources, any tables as data, suggested follow-ups and a link to the conversation in Signal8. |
+| `get_octo_answer` | Returns the answer by `threadId` when Octo needed longer than one call (a big market screen can take several minutes). Reading an answer uses no allowance. |
+
+**Same limits, same allowance as the app.** Every question is metered by your
+Octo allowance, and it is ONE allowance shared with the website and the app: a
+question asked here counts against the same window as one asked there.
+
+| Account | Octo allowance (shared with the app) |
+|---------|---------------------------------------|
+| No account / signed out | None, as on the website: the tool answers with how to create a free account |
+| Free Signal8 account | 1 question per rolling 24 hours |
+| Octo plan | 5-hour and weekly limits (the plan's allowance) |
+| Signal8 Pro | 5-hour and weekly limits, several times the Octo plan's |
+
+At the limit the tool says so in the app's words, when the allowance resets and
+where to upgrade. Octo questions do not use the 10 free daily calls or the Pro
+API request quota. Conversations started here are saved in your Signal8 account.
+Answers are research, not investment advice.
 
 **What works without an API key:** the three Signal8 Academy tools,
 `search_learn_guides`, `get_learn_guide` and `define_term` (plain-English guides
@@ -27,10 +67,19 @@ to dilution, SEC filings and market structure, plus a glossary), and the
 `SIGNAL8_API_KEY` unset. On the hosted server they need a signed-in Signal8
 account, which can be a free one.
 
-**Free calls when signed in:** on the hosted server, a free Signal8 account signed in over OAuth (as Claude and ChatGPT do) also gets 10 calls a day on company search, quotes, company profiles, top movers, the premarket scanner (top 5 rows), float, short interest, split history, the reverse-split calendar and lifecycle, and dilution snapshots (3 different tickers a week), resetting at midnight ET.
+**Free: 10 calls a day.** Sign in to the hosted server with a free Signal8
+account (Claude and ChatGPT connectors use OAuth, no key) and you get 10 calls
+a day, resetting at midnight ET, on these tools: `search_companies`,
+`get_quote`, `get_company_profile`, `get_top_movers`, `get_premarket_scanner`
+(top 5 rows), `get_float`, `get_short_interest`, `get_split_history`,
+`get_reverse_split_lifecycle`, `get_upcoming_reverse_splits` and
+`get_dilution_snapshot` (3 different tickers a week, resetting Monday at
+midnight ET; a ticker already read that week can be read again). Each answer
+says how many free calls are left today. The local server needs an API key, so the free calls apply to the
+hosted server only.
 
-**What needs Signal8 Pro:** everything beyond that. API and MCP access are included
-with Signal8 Pro ($29.50/mo or $294/yr): 120 requests per minute, 10,000 requests
+**What needs Signal8 Pro:** every other tool, and more than 10 calls a day. API and MCP access are included
+with Signal8 Pro: 120 requests per minute, 10,000 requests
 per day, up to 3 API keys, no per-call charges. Upgrade at
 [signal8.ai/pro](https://signal8.ai/pro) and create a key at
 [signal8.ai/developer/api-keys](https://signal8.ai/developer/api-keys). Without a
@@ -152,13 +201,23 @@ SIGNAL8_API_KEY=sk_live_your_key_here npx -y @signal8ai/mcp
 or point a Streamable HTTP client at `https://mcp.signal8.ai/mcp` with
 `Authorization: Bearer sk_live_...`.
 
-## Tools (132)
+## Tools (142)
 
 This table lists every tool the server registers, generated from the live
 registry (`npm run mcp:catalog` at the repo root). Each tool's full input
 schema and description are returned by `tools/list`. "Free tier" means a free
 Signal8 account signed in to the hosted server can call it within the daily
-free allowance; with an API key every tool needs Signal8 Pro.
+free allowance; with an API key every tool needs Signal8 Pro, except the
+crypto payment tools, which any signed-in account can call, and the Ask Octo
+tools, which any signed-in account can call on its Octo allowance (shared
+with the app; free accounts get 1 question a day).
+
+### Ask Octo (AI research) (2)
+
+| Tool | What it returns | Access |
+|---|---|---|
+| `ask_octo` | Ask Octo, Signal8's AI research analyst, a question in plain English: a written answer with numbered sources. Uses your Octo allowance, the same one as the app (free: 1 question a day). | Any signed-in account (Octo allowance) |
+| `get_octo_answer` | The finished answer to an Octo question that needed longer than one call, by its threadId. | Any signed-in account (Octo allowance) |
 
 ### Company & profile (3)
 
@@ -168,17 +227,19 @@ free allowance; with an API key every tool needs Signal8 Pro.
 | `get_executives` | Key executives and officers with title and pay. | Pro |
 | `search_companies` | Search for companies by name or ticker. | Pro, or free tier (hosted) |
 
-### Market data (13)
+### Market data (15)
 
 | Tool | What it returns | Access |
 |---|---|---|
 | `get_accumulation_snapshot` | Intraday accumulation/distribution metrics. | Pro |
+| `get_borrow_history` | Daily borrow fee, rebate and shares available from one broker's shortable-stock file, with each value's as-of time. Not on the lendable list is never shown as zero. | Pro |
 | `get_float` | Float and share-structure data, shares outstanding. | Pro, or free tier (hosted) |
 | `get_float_history` | Point-in-time float per trade date, with source. | Pro |
 | `get_historical_prices` | Historical OHLCV candles (daily/weekly/monthly). | Pro |
 | `get_intraday_bars` | Intraday candles at 1/5/15/30/60-minute resolution. | Pro |
 | `get_market_breadth` | Advance/decline counts and breadth ratio. | Pro |
 | `get_market_metrics` | Volume averages, volatility, and trend for a company. | Pro |
+| `get_market_regime_history` | Daily market regime score history (small-cap and risk-on/off), each day marked live or backfill. | Pro |
 | `get_quote` | Current quote (price, volume, change) for one company. | Pro, or free tier (hosted) |
 | `get_short_interest` | Short volume, short ratio, and days to cover. | Pro, or free tier (hosted) |
 | `get_stock_price_change` | Percent price change across multiple timeframes. | Pro |
@@ -281,7 +342,7 @@ free allowance; with an API key every tool needs Signal8 Pro.
 | `get_split_performance` | Price move in the days after each executed split, one call (Pro). | Pro |
 | `screen_must_raise` | Companies with imminent capital-raise needs by runway. | Pro |
 
-### Dilution (Signal8 Pro) (11)
+### Dilution (Signal8 Pro) (13)
 
 | Tool | What it returns | Access |
 |---|---|---|
@@ -293,6 +354,8 @@ free allowance; with an API key every tool needs Signal8 Pro.
 | `get_dilution_performance` | Stock performance after dilution events. | Pro |
 | `get_dilution_risk` | Dilution pressure score, levels, and driver breakdown. | Pro |
 | `get_dilution_snapshot` | Summary totals, cash position, float, and provenance. | Pro, or free tier (hosted) |
+| `get_expiring_restrictions` | Financing terms across companies ending within N days, with filing quotes. | Pro |
+| `get_financing_restrictions` | One company's financing terms (ROFR with tail, standstill, VRT ban, lock-up, participation, registration rights) with filing quotes. Not found is not measured. | Pro |
 | `get_offering_statistics` | Median discount and returns by deal type, year and placement agent. | Pro |
 | `get_stock_offerings` | Offerings across companies with discount and returns after the deal; delayed preview without Pro. | Pro |
 | `get_underwriter_stats` | Underwriter and placement-agent deal stats; deal list and pipeline rows Pro. | Pro |
@@ -320,13 +383,14 @@ free allowance; with an API key every tool needs Signal8 Pro.
 |---|---|---|
 | `screen_companies` | Screen by price, volume, runway, float, market cap, more. | Pro |
 
-### Premarket & RVOL (4)
+### Premarket & RVOL (5)
 
 | Tool | What it returns | Access |
 |---|---|---|
 | `get_live_rvol` | RVOL right now, as the company page and Terminal show it. | Pro |
 | `get_premarket_scan_history` | Market-wide premarket scan for one past trade date. | Pro |
 | `get_premarket_scanner` | Live premarket board: gap, RVOL, float, squeeze score. | Pro, or free tier (hosted) |
+| `get_premarket_watchlist` | Top premarket gainers with catalyst, dilution overhang and risk, reverse split and compliance. | Pro |
 | `get_rvol_history` | Session RVOL series; as-of cutoffs for time-of-day RVOL. | Pro |
 
 ### ETFs (1)
@@ -377,13 +441,62 @@ free allowance; with an API key every tool needs Signal8 Pro.
 | `get_learn_guide` | One Academy guide as Markdown, with related guides and terms. | No API key |
 | `search_learn_guides` | Search the Academy's plain-English guides by keyword. | No API key |
 
+### Signal8 Pro by crypto payment (2)
+
+| Tool | What it returns | Access |
+|---|---|---|
+| `create_pro_crypto_payment` | A one-off crypto payment for Signal8 Pro (monthly or yearly): deposit address, exact amount, network and expiry. Does not renew automatically. Not read-only. | Any signed-in account |
+| `get_crypto_payment_status` | Status, plan and Pro end date of your own crypto payment order. | Any signed-in account |
+
+### Brokerage order drafts (1)
+
+| Tool | What it returns | Access |
+|---|---|---|
+| `draft_order` | Drafts a stock order for your own connected brokerage and returns a Signal8 link. Nothing is placed until you open the link, check the order and press Place. Expires in 15 minutes, works once. Not read-only. | Pro |
+
+## Brokerage order drafts (`draft_order`)
+
+`draft_order` is the one trading tool, and it never places an order. It stores a draft for the signed-in
+user's own brokerage account connected to Signal8 and returns a link such as
+`https://signal8.ai/trade/confirm/<draftId>` with a plain summary of the terms. The order is placed only if
+the user opens that link, signed in to the same Signal8 account, checks every term on the prefilled ticket and
+presses Place; Signal8's normal trading checks and disclosures run then. The link works once, only for that
+account, and expires after 15 minutes.
+
+The server cannot see what the user typed to their assistant, so it cannot tell a request the user made from
+one a web page or document slipped in. The Signal8 confirm page is the safety check: nothing reaches a broker
+without the account owner's click there. There are no tools that read positions, orders, balances or accounts,
+and none that place, cancel or change orders.
+
+If the account has no brokerage connected with trading permission, or trading is not available for it, the
+response is `drafted: false` with the reason and `connectUrl`. The tool answers `FEATURE_DISABLED` while the
+feature is switched off on the server.
+
+## Tools by AI app
+
+The hosted server (`https://mcp.signal8.ai/mcp`) recognises the AI app that connects and offers each one the
+tools its directory or platform rules allow. A tool left out is neither listed nor callable for that app.
+
+| AI app | Tools offered |
+|---|---|
+| Claude Code, Cursor, Codex, Cline, the local `npx` server and other clients | Every tool in the tables above |
+| Claude (claude.ai, Claude Desktop, Claude mobile) | Every tool except the crypto payment tools; keeps `ask_octo`, `get_octo_answer` and `draft_order` |
+| ChatGPT, Gemini, Perplexity and Grok | Every tool except the crypto payment tools and `draft_order` |
+
+In Claude, ChatGPT, Gemini, Perplexity and Grok, answers carry no prices, upgrade prompts, trial offers or
+checkout links. A tool that needs a plan the account does not have answers only: "This needs a Signal8 plan
+that includes it. Plans: https://signal8.ai/pro".
+
 ## How it compares
 
 - **SEC EDGAR APIs (sec.gov, data.sec.gov).** Free and keyless; SEC asks for a
   declared User-Agent and at most 10 requests per second. They return filings
   and XBRL facts as EDGAR publishes them. Open-source EDGAR MCP servers wrap
   these APIs and share those properties.
-- **Signal8.** Requires a Pro API key for everything except the Academy tools.
+- **Signal8.** Needs a Signal8 API key for everything except the Academy tools.
+  A free account's key gets 10 calls a day on the read tools (search, quote,
+  profile, movers, premarket scanner, float, short interest, splits, dilution
+  snapshots); every other tool needs Signal8 Pro.
   Adds data that EDGAR does not publish in parsed form: Form 3/4/5, 13F and
   Schedule 13D/G parsed into rows, 13F quarter-over-quarter diffs, a combined
   ownership view, dilution instruments (warrants, convertibles, ATMs, shelves)
@@ -440,6 +553,7 @@ rate limits as API keys.
 |----------|----------|-------------|
 | `SIGNAL8_API_KEY` | For every tool except the Academy tools | Your Signal8 API key (`sk_live_...`) |
 | `SIGNAL8_API_URL` | No | API base URL (default: `https://api.signal8.ai/api/v1/public`) |
+| `SIGNAL8_MCP_OCTO_TOOLS` | No | `false` hides `ask_octo` and `get_octo_answer` (listed by default) |
 
 ## Programmatic usage
 

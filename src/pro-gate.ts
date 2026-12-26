@@ -36,6 +36,7 @@
 import { Signal8ApiError, type Signal8ApiClient } from './api-client.js';
 import { type McpBrand } from './brand.js';
 import { type McpToolResult } from './tools/tool-handler.js';
+import { neutralCommerceFor, neutralPlanMessage, type McpClientKind } from './client-policy.js';
 
 /** Backend `GET /account/entitlement` body. */
 export interface EntitlementResponse {
@@ -106,6 +107,21 @@ export function proRequiredDenial(brand: McpBrand, tier: string): McpToolResult 
   });
 }
 
+/**
+ * The neutral form of the PRO_REQUIRED denial for directory clients (ChatGPT, Claude, Gemini, Perplexity) (client-policy.ts): it says the
+ * plan does not include the tool and names the plans page, with no "upgrade",
+ * no price and no upgradeUrl field (OpenAI app guidelines 5.2).
+ */
+export function neutralProRequiredDenial(brand: McpBrand, tier: string): McpToolResult {
+  const product = brand.displayName.replace(/ MCP$/, '');
+  return denial({
+    error: `${brand.displayName} tools are not included in this account's current plan. ${neutralPlanMessage(product, brand.upgradeUrl)}`,
+    code: 'PRO_REQUIRED',
+    statusCode: 403,
+    currentTier: tier,
+  });
+}
+
 export function authRequiredDenial(brand: McpBrand): McpToolResult {
   return denial({
     error:
@@ -138,14 +154,16 @@ export function createProGate(
   client: Signal8ApiClient,
   brand: McpBrand,
   now: () => number = Date.now,
+  clientKind: McpClientKind = 'other',
 ): ProGate {
+  const proRequired = neutralCommerceFor(clientKind) ? neutralProRequiredDenial : proRequiredDenial;
   return async () => {
     if (!client.hasCredential()) return authRequiredDenial(brand);
 
     const key = cacheKey(brand, client.credentialFingerprint());
     const hit = cache.get(key);
     if (hit && hit.expiresAt > now()) {
-      return hit.proAccess ? null : proRequiredDenial(brand, hit.tier);
+      return hit.proAccess ? null : proRequired(brand, hit.tier);
     }
     if (hit) cache.delete(key);
 
@@ -158,7 +176,7 @@ export function createProGate(
       }
       if (error instanceof Signal8ApiError && error.statusCode === 403 && error.code === 'PRO_REQUIRED') {
         remember(key, { proAccess: false, tier: 'free', expiresAt: now() + DENY_TTL_MS });
-        return proRequiredDenial(brand, 'free');
+        return proRequired(brand, 'free');
       }
       return unavailableDenial(brand);
     }
@@ -173,6 +191,6 @@ export function createProGate(
       tier,
       expiresAt: now() + (allowed ? ALLOW_TTL_MS : DENY_TTL_MS),
     });
-    return allowed ? null : proRequiredDenial(brand, tier);
+    return allowed ? null : proRequired(brand, tier);
   };
 }

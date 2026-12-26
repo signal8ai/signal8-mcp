@@ -48,6 +48,13 @@ const OFFSET_LIMIT = 30;
 const DEFAULT_MAX_MARKET_CAP = 300_000_000;
 
 /**
+ * The backend's `maxMarketCap` maximum (MAX_CAP_CEILING in
+ * routes/social-calendar.ts) = "no ceiling". `includeCapUnknown` is honoured
+ * only there; the handler sends it when the caller gave no ceiling.
+ */
+const NO_CAP_CEILING = 1_000_000_000_000;
+
+/**
  * get_reverse_splits_list allow-lists. Mirrors
  * packages/shared/src/features/reverse-splits-page.ts (REVERSE_SPLITS_VIEWS,
  * REVERSE_SPLITS_CAP_FILTERS, REVERSE_SPLITS_TYPE_FILTERS,
@@ -62,7 +69,7 @@ const REVERSE_SPLITS_TYPE_FILTERS = ['common', 'adr', 'ordinary', 'other', 'not_
 const REVERSE_SPLITS_EXCHANGE_FILTERS = ['NASDAQ', 'NYSE', 'AMEX', 'OTC', 'not_measured'] as const;
 const REVERSE_SPLITS_BOARD_FILTERS = ['without_vote'] as const;
 const REVERSE_SPLITS_DOMICILE_FILTERS = ['bvi', 'nevada', 'cayman', 'marshall_islands', 'bermuda', 'delaware', 'other', 'not_measured'] as const;
-const REVERSE_SPLITS_MAX_LIMIT = 200;
+const REVERSE_SPLITS_MAX_LIMIT = 1000;
 
 /**
  * get_ended_reverse_splits / get_reverse_split_authority (2026-11-03). Mirrors
@@ -100,10 +107,11 @@ export function registerSocialCalendarTools(
         'floatWithheldReason gives the reason. floatUnknownCount counts those null-float rows in the ' +
         'list; it is not a withholding count (withheldCount is). price is on the same split basis as ' +
         'the market cap (null when it cannot be stated on one basis), so it is not comparable with a ' +
-        'pre-split price from elsewhere. Rows are splits scheduled as of now, not a guarantee that ' +
-        'every split effective in the window is already known: the underlying stock_splits table has ' +
-        'no created_at column, so when a row first appeared is unmeasurable, and a split announced ' +
-        'later is simply missing. The result is "scheduled as of now", not "all" reverse splits. A ' +
+        'pre-split price from elsewhere. Rows are the splits scheduled at the time of the call: the ' +
+        'underlying stock_splits table has no created_at column, so a split announced later is ' +
+        'simply missing from an earlier call, and the list is not a record of all or every split ' +
+        'effective in the window. Listing the rows as they are is accurate without any completeness ' +
+        'caveat. A ' +
         'scheduled split can also be postponed or cancelled after it is announced. capUnknownCount is' +
         ' a withholding count, not a zero: it counts rows that passed every other filter and were ' +
         'deliberately excluded because Signal8 has no measured market cap for them (typically real ' +
@@ -113,7 +121,15 @@ export function registerSocialCalendarTools(
         'and sub-1.5x fractional ratio adjustments are already removed server-side, and the ratio is ' +
         'the vendor\'s. An empty splits array is a normal, common result: most single weekdays have no' +
         ' sub-cap reverse split scheduled at all. It is not an error, not a failure and not evidence ' +
-        'that reverse-split activity has stopped. includeLifecycle=true adds Signal8\'s SEC-filing ' +
+        'that reverse-split activity has stopped. includeCapUnknown=true is meant for copy that ' +
+        'states no market cap, float or size at all (a plain list of ticker, name, ratio and date): ' +
+        'it returns the rows withheld only for an unmeasured cap inside splits, flagged capMeasured: ' +
+        'false with capWithheldReason, and with marketCapUsd, floatShares and price all null. Such a ' +
+        'row carries no size claim of any kind: its cap is unknown, not small, so it is not known to ' +
+        'be small-cap, microcap or under any ceiling. The flag requires no ceiling (maxMarketCap ' +
+        'omitted or 1000000000000); a lower maxMarketCap is rejected. capUnknownIncludedCount counts ' +
+        'those rows; capUnknownCount and withheldCount still count only rows left out. ' +
+        'includeLifecycle=true adds Signal8\'s SEC-filing ' +
         'lifecycle tracker: top-level lifecycleAvailable, and per row `lifecycle` = the tracked ' +
         'episode (state, ratio, ratioRange, meetingDate, the issuer-stated effectiveDate, ' +
         'effectiveCondition, verification, asOf, sourceUrl). lifecycle: null means no episode ' +
@@ -168,15 +184,31 @@ export function registerSocialCalendarTools(
             'measured market cap are excluded and counted in capUnknownCount, never ' +
             'assumed to be under the ceiling.',
           ),
+        includeCapUnknown: z
+          .boolean()
+          .optional()
+          .describe(
+            'Default false. true = also return, inside splits, the rows whose market cap is ' +
+            'not measured (capMeasured: false; marketCapUsd, floatShares and price null), for ' +
+            'copy that makes no size claim. It requires no ceiling: maxMarketCap unset (sent ' +
+            'as 1000000000000) or 1000000000000; a lower ceiling is rejected.',
+          ),
       }),
       annotations: { readOnlyHint: true },
     },
-    async ({ fromOffset, toOffset, maxMarketCap, includeLifecycle }) => {
+    async ({ fromOffset, toOffset, maxMarketCap, includeLifecycle, includeCapUnknown }) => {
       const params: Record<string, string> = {};
       if (fromOffset !== undefined) params.fromOffset = String(fromOffset);
       if (toOffset !== undefined) params.toOffset = String(toOffset);
       if (maxMarketCap !== undefined) params.maxMarketCap = String(maxMarketCap);
       if (includeLifecycle === true) params.includeLifecycle = 'true';
+      if (includeCapUnknown === true) {
+        params.includeCapUnknown = 'true';
+        // A cap-unknown row is under no ceiling, so the backend honours the
+        // flag only with none. An explicit lower ceiling is passed through and
+        // refused (400) rather than silently widened.
+        if (maxMarketCap === undefined) params.maxMarketCap = String(NO_CAP_CEILING);
+      }
       return toolHandler(() =>
         client.get('/social-calendar/reverse-splits', params),
       );
@@ -569,7 +601,7 @@ export function registerSocialCalendarTools(
           .min(1)
           .max(REVERSE_SPLITS_MAX_LIMIT)
           .optional()
-          .describe('Rows per page, 1 to 200 (default 50).'),
+          .describe('Rows per page, 1 to 1000 (default 50).'),
         offset: z
           .number()
           .int()

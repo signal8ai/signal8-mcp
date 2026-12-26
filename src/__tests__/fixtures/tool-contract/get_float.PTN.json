@@ -1,0 +1,123 @@
+{
+  "data": {
+    "ticker": "PTN",
+    "float": {
+      "floatShares": null,
+      "source": "dilution-snapshot",
+      "asOfDate": null,
+      "floatEstimated": false,
+      "floatDefinition": "tradeable",
+      "floatWithheldReason": "affiliate_figure_declined",
+      "floatEstimate": {
+        "shares": 1622233,
+        "basis": "Shares outstanding (2,743,499 as of 2026-12-17) less zero shares held by the 0 affiliates the filings size, less 158,706 shares the holders’ own filings state for affiliates the extraction could not size, less 1 live restricted block the filings size. 5 established affiliates have no holding the extraction could size; each is treated as follows: Carl Spana, Ph.D. (CEO and director) sized at 64,899 shares from the Form 3/4 holding filed 2026-07-17 (Form 4 0001493152-26-033745); Stephen T. Wills (CFO/COO) sized at 63,792 shares from the Form 3/4 holding filed 2026-07-17 (Form 4 0001493152-26-033742); John K.A. Prendergast, Ph.D. (Chairman and director) sized at 15,102 shares from the Form 3/4 holding filed 2025-12-11 (Form 4 0001493152-25-027268); Alan W. Dunton, M.D. (director) sized at 14,081 shares from the Form 3/4 holding filed 2025-12-11 (Form 4 0001493152-25-027267); Arlene M. Morris (director) sized at 832 shares from the Form 3/4 holding filed 2024-07-16 (Form 4 0001654954-24-008998). Any holding assumed at none would lower the float if it exists.",
+        "direction": "overstates",
+        "confidence": "low",
+        "rung": "affiliate_sizing_estimate",
+        "bound": "point",
+        "asOf": "2026-12-17",
+        "sharesOutstanding": 2743499,
+        "reason": "Estimate: sizes Carl Spana, Ph.D. at 64,899 (Form 3/4); Stephen T. Wills at 63,792 (Form 3/4); John K.A. Prendergast, Ph.D. at 15,102 (Form 3/4); Alan W. Dunton, M.D. at 14,081 (Form 3/4); Arlene M. Morris at 832 (Form 3/4)",
+        "unsizedAffiliates": [],
+        "sizedAffiliateShares": 0,
+        "sizedAffiliateCount": 0,
+        "qualifier": "estimate; 5 insiders not sized by the extraction: Carl Spana, Ph.D.; Stephen T. Wills; John K.A. Prendergast, Ph.D.; Alan W. Dunton, M.D.; Arlene M. Morris",
+        "assumptions": [
+          {
+            "holder": "Carl Spana, Ph.D.",
+            "role": "CEO and director",
+            "treatment": "sized_by_form_3_4",
+            "shares": 64899,
+            "asOf": "2026-07-17",
+            "evidence": "Form 4 0001493152-26-033745"
+          },
+          {
+            "holder": "Stephen T. Wills",
+            "role": "CFO/COO",
+            "treatment": "sized_by_form_3_4",
+            "shares": 63792,
+            "asOf": "2026-07-17",
+            "evidence": "Form 4 0001493152-26-033742"
+          },
+          {
+            "holder": "John K.A. Prendergast, Ph.D.",
+            "role": "Chairman and director",
+            "treatment": "sized_by_form_3_4",
+            "shares": 15102,
+            "asOf": "2025-12-11",
+            "evidence": "Form 4 0001493152-25-027268"
+          },
+          {
+            "holder": "Alan W. Dunton, M.D.",
+            "role": "director",
+            "treatment": "sized_by_form_3_4",
+            "shares": 14081,
+            "asOf": "2025-12-11",
+            "evidence": "Form 4 0001493152-25-027267"
+          },
+          {
+            "holder": "Arlene M. Morris",
+            "role": "director",
+            "treatment": "sized_by_form_3_4",
+            "shares": 832,
+            "asOf": "2024-07-16",
+            "evidence": "Form 4 0001654954-24-008998"
+          }
+        ],
+        "asOfDateKind": "stated_measurement_date"
+      },
+      "vendorFallback": null,
+      "affiliateBasis": {
+        "issuedSinceBasisPct": null,
+        "issuedSinceBasisShares": null,
+        "unsizedIssuances": 0,
+        "signal": "none",
+        "anchorSource": "undated",
+        "anchorDate": null,
+        "floatLowerBound": null,
+        "floatUpperBound": 2655977,
+        "form4Corroboration": null,
+        "affiliateSharesRollForward": null,
+        "growthAlreadyDeducted": false,
+        "boundSource": "extraction_declared",
+        "boundAsOf": "2026-12-17"
+      },
+      "basisSharesOutstanding": 2743499,
+      "sharesOutstandingAsOf": "2026-12-17",
+      "fallbackRefusal": {
+        "reason": "fallback_predates_issuance",
+        "detail": "The market-data vendor float counts shares as of 2026-09-27; the snapshot records 962,560 shares issued after that date (1 issuance, the latest 2026-12-17), so the figure leaves out shares now outstanding and is not shown."
+      },
+      "fallThroughEvaluated": true,
+      "sharesOutstandingAsOfKind": "stated",
+      "sharesOutstandingSource": "dilution-snapshot",
+      "sharesOutstandingAccession": null,
+      "sharesOutstandingFilingDate": null,
+      "sharesOutstandingFilingForm": null,
+      "sharesOutstandingAccessionStatus": "derived_count",
+      "sharesOutstandingAccessionNote": "No filing states this exact figure: it is derived from a stated count (rolled forward through later issuances, or moved onto a later split basis). Its date is sharesOutstandingAsOf.",
+      "sharesOutstandingDerivation": "rolled_forward_from_filings",
+      "otherShareClasses": [],
+      "asOfDateKind": "not_recorded",
+      "asOfDateForm": null,
+      "listedSecurity": "shares",
+      "adsRatio": null,
+      "adsRatioReason": "not_a_depositary_listing",
+      "floatUnit": "shares",
+      "floatUnitReason": "ordinary_listing",
+      "filingShareCount": {
+        "shares": 1780939,
+        "asOf": "2026-11-13",
+        "accession": "0001493152-26-052443",
+        "form": "10-Q",
+        "filingDate": "2026-11-16",
+        "concept": "dei:EntityCommonStockSharesOutstanding",
+        "unit": "shares",
+        "basis": "as_stated",
+        "splitsAfterAsOf": []
+      },
+      "filingShareCountReason": null,
+      "filingShareCountNote": null
+    }
+  }
+}

@@ -66,8 +66,14 @@ function sentences(text: string): string[] {
 
 export function policyViolations(name: string, description: string): string[] {
   const out: string[] = [];
-  for (const ref of description.match(TOOL_NAME_RE) ?? []) {
-    if (ref !== name) out.push(`names another tool: ${ref}`);
+  for (const m of description.matchAll(TOOL_NAME_RE)) {
+    // A DOUBLE-QUOTED match is a payload VALUE shaped like a tool name
+    // (`reason: "lookup_failed"`), not a tool: the same skip brand.ts uses.
+    // Anything else counts, registered or not, so a dead or misspelled tool
+    // name (`get_domicile_histroy`) still fails.
+    const at = m.index ?? 0;
+    if (description[at - 1] === '"' && description[at + m[0].length] === '"') continue;
+    if (m[0] !== name) out.push(`names another tool: ${m[0]}`);
   }
   if (PICTOGRAPH.test(description)) out.push('contains an emoji / pictograph');
   if (HIDDEN.test(description)) out.push('contains a hidden or control character');
@@ -95,13 +101,17 @@ describe('tool descriptions follow the directory policy', () => {
         expect(t.description.length, `${t.name} has no description`).toBeGreaterThan(0);
         for (const v of policyViolations(t.name, t.description)) bad.push(`${t.name}: ${v}`);
       }
-      expect(bad).toEqual([]);
+      expect(bad, bad.join("\n")).toEqual([]);
     });
   }
 
   it('the checker itself catches each class it claims to (canary)', () => {
     expect(policyViolations('get_x', 'CALL THIS FIRST.')).not.toEqual([]);
-    expect(policyViolations('get_x', 'Rows. Then call get_y for more.')).not.toEqual([]);
+    expect(policyViolations('get_x', 'Rows. More rows are in get_quote.')).not.toEqual([]);
+    // A tool-shaped payload value is not another tool.
+    expect(policyViolations('get_x', '`reason: "lookup_failed"` = not measured.')).toEqual([]);
+    // A dead / misspelled tool name is still a cross-reference and still fails.
+    expect(policyViolations('get_x', 'More rows are in get_domicile_histroy.')).not.toEqual([]);
     expect(policyViolations('get_x', 'If empty, try search_learn_guides.')).not.toEqual([]);
     expect(policyViolations('get_x', 'A null is not measured; report it as not measured, never as $0.')).not.toEqual([]);
     expect(policyViolations('get_x', '\u{1F534} Score.')).not.toEqual([]);

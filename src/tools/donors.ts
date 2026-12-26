@@ -72,8 +72,8 @@ export function registerDonorTools(server: McpServer, client: Signal8ApiClient):
           "Sort field: 'amount' (default), 'date', or 'name'",
         ),
         sortOrder: SORT_ORDER.optional().describe("Sort direction (default: 'desc')"),
-        limit: z.number().min(1).max(100).optional().describe(
-          'Maximum results to return (default: 50, max: 100)',
+        limit: z.number().min(1).max(200).optional().describe(
+          'Maximum results to return (default: 50, max: 200)',
         ),
         offset: z.number().min(0).optional().describe('Pagination offset (default: 0)'),
       }),
@@ -130,15 +130,15 @@ export function registerDonorTools(server: McpServer, client: Signal8ApiClient):
       title: 'Get Donor Aggregates',
       description:
         'Get market-wide campaign-finance rollups across every tracked politician for a cycle: total ' +
-        'raised, top 10 individual donors, top 10 PACs, party/chamber/cycle splits, and a most-funded ' +
-        'politician leaderboard. Answers questions like "who are the biggest donors in 2024?" or ' +
+        'raised, top 25 individual donors, top 25 PACs, party/chamber/cycle splits, and a most-funded ' +
+        'politician leaderboard (top 25). Answers questions like "who are the biggest donors in 2024?" or ' +
         '"which party raised more?".',
       inputSchema: z.object({
         cycle: CYCLE_PATTERN.optional().describe(
           'Election cycle as 4-digit year (e.g. "2024"). Defaults to most recent cycle.' + CYCLE_NOTE,
         ),
         party: PARTY.optional().describe("Filter by party: 'D', 'R', or 'I'"),
-        chamber: CHAMBER.optional().describe("Filter by chamber: 'senate' or 'house'"),
+        chamber: CHAMBER.optional().describe("Filter by chamber: 'senate' or 'house' (case-insensitive)"),
       }),
       annotations: { readOnlyHint: true },
     },
@@ -172,8 +172,8 @@ export function registerDonorTools(server: McpServer, client: Signal8ApiClient):
         cycle: CYCLE_PATTERN.optional().describe(
           'Election cycle as 4-digit year. Defaults to the latest cycle with FEC data.' + CYCLE_NOTE,
         ),
-        limit: z.number().min(1).max(100).optional().describe(
-          'Page size (only used when total overlaps exceed 50; default 50, max 100)',
+        limit: z.number().min(1).max(200).optional().describe(
+          'Page size (only used when total overlaps exceed 50; default 50, max 200)',
         ),
         offset: z.number().min(0).optional().describe(
           'Pagination offset (only used when total overlaps exceed 50; default 0)',

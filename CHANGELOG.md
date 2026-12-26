@@ -7,6 +7,81 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-27
+
+### Added
+- **Per-client tool policy on the hosted server.** Each request to `https://mcp.signal8.ai/mcp` is classified by
+  its `initialize` clientInfo, its User-Agent and, for an OAuth access token, the client the token was issued to;
+  when the signals disagree the strictest family wins. The family decides which tools are listed AND callable (a
+  hidden tool is refused server-side as not found) and whether results use neutral plan wording:
+  - **ChatGPT, Gemini, Perplexity and Grok**: no `draft_order`, no crypto payment tools, no end-trial tools and
+    no `get_signal8_pro_coverage`.
+  - **Claude** (claude.ai, Claude Desktop, Claude mobile): no crypto payment tools, end-trial tools or
+    `get_signal8_pro_coverage`; keeps `ask_octo`, `get_octo_answer` and `draft_order`.
+  - **Every other client** (Claude Code, Cursor, Codex, the stdio package, generic clients): the full tool list,
+    unchanged.
+  For those directory clients, results carry no prices, upgrade prompts, trial offers or checkout links; a
+  plan-gated refusal reads only "This needs a Signal8 plan that includes it. Plans: https://signal8.ai/pro".
+- **`get_premarket_watchlist`**: the premarket momentum table in one call. The top measured premarket gainers
+  with their catalyst, gross dilution overhang (a lower bound when an instrument has no stated size), dilution
+  risk level, reverse-split status and open listing notices, composed from the existing scanner and dilution
+  endpoints so every plan gate still applies. A missing overhang is null with a reason, never 0; a block the
+  caller is not entitled to reads `withheld`; a compliance or reverse-split leg whose source failed reads
+  `not_measured`, is named in `unmeasured[]` and makes the block `partial`.
+- **`create_pro_crypto_payment`** (not read-only) and **`get_crypto_payment_status`**: pay for Signal8 Pro
+  (30 or 365 days) with a one-off crypto payment, and read its status. Does not renew. Off unless the
+  server's `crypto_payments` toggle is on. Not offered to directory clients (see the client policy above).
+- **`end_trial_preview`** and **`end_trial_confirm`** (not read-only): a two-step way for a Signal8 Pro trial
+  user to end the trial and start paying. The preview charges nothing and returns the amount, the cadence, the
+  next renewal and a single-use confirm code (10 minutes); the confirm charges the card, and asks the user first
+  through MCP elicitation where the client supports it. Registered only when `SIGNAL8_MCP_END_TRIAL_TOOLS=true`,
+  so the default tool list does not include them. Not offered to directory clients.
+- **`get_financing_restrictions`** and **`get_expiring_restrictions`**. One company's financing terms from its
+  offering documents, grouped as ROFR (the bank's right of first refusal paired with its tail period), share
+  issuance restrictions (standstill, variable rate transaction ban, lock-up, with exempt issuances), participation
+  and registration rights, each with status, holder, duration, a code-computed end date, the verbatim quote and
+  the EDGAR link; and live terms across companies ending within N days. `not_found_in_docs_read` is not measured,
+  never "none"; `governing_doc_unfiled` means the governing agreement was never filed. Signal8 Pro. Switched off
+  until the `api_financing_restrictions` toggle is on.
+- **Ask Octo: `ask_octo` and `get_octo_answer`.** Ask Octo, Signal8's AI research analyst, a question in plain
+  English and get a written answer with numbered sources, tables as data, follow-up suggestions and a link to the
+  conversation in Signal8. Metered by the caller's Octo allowance, the SAME allowance and usage window as the
+  Signal8 app (free accounts: 1 question per rolling 24 hours; Octo plan and Signal8 Pro: 5-hour and weekly
+  limits). An answer not ready within about 40 seconds comes back as `status: "running"` with a `threadId` for
+  `get_octo_answer`, so no call runs into a client's 60-second timeout. At the limit the result gives the reset
+  time and the upgrade link (and, for a free account while it is on sale, the Octo plan); with no account it
+  explains how to sign up. Listed by default; `SIGNAL8_MCP_OCTO_TOOLS=false` hides them.
+- **`draft_order`** (not read-only, never places an order). Drafts a US stock order (ticker, buy or sell,
+  shares, market or limit, day or GTC, regular or extended session) for the signed-in user's own brokerage
+  account connected to Signal8 and returns `confirmUrl`, a plain `summary` and `expiresAt`. Nothing is sent to
+  a broker by the tool: the user opens the link on Signal8, signed in to the same account, checks the prefilled
+  order and presses Place, and Signal8 runs its normal trading checks and disclosures. A draft works once and
+  expires after 15 minutes. With no brokerage connected for trading, or trading unavailable for the account,
+  the response is `drafted: false` with the reason and `connectUrl`. Off until enabled on the server (the call
+  then answers `FEATURE_DISABLED`).
+- **`includeCapUnknown` on `get_upcoming_reverse_splits`** (default false). When true, rows whose market cap
+  is not measured come back inside `splits` with `capMeasured: false`, `capWithheldReason`, and
+  `marketCapUsd`, `floatShares` and `price` null; `capUnknownIncludedCount` counts them. Such a row carries no
+  size claim. Requires no ceiling: `maxMarketCap` unset (sent as 1000000000000) or 1000000000000; a lower
+  ceiling is rejected by the API.
+
+### Fixed
+- **`authenticateApiKey()`** validated keys against `/auth/validate`, which the API never served, so it
+  rejected every key. It now checks `GET /account/entitlement`: a bad key is still `UNAUTHORIZED` (401); a
+  real key on an account with no API plan (the API's 403 `PRO_REQUIRED` or a free-taster refusal) is accepted
+  and returns a client, since the API only sends a 403 after the key validated. A 429, 5xx or network error is
+  re-thrown unchanged. The
+  `AuthValidationResponse` type is kept for compatibility and marked deprecated.
+
+### Changed
+- **`get_upcoming_reverse_splits`** description no longer asks for a "scheduled as of now" caveat; it still
+  states the list is not a record of all or every split.
+- **`draft_order`** is annotated `destructiveHint: true` (still not read-only, `openWorldHint: false`), so clients
+  that honour the hint ask the user before drafting an order. A draft still destroys nothing and places nothing.
+- Tool descriptions no longer name other tools or open with instructions to the model (directory description
+  policy); DilutionScan's `get_dilution_instruments` keeps its sentence that `lookup_failed` means not measured.
+- The default tool list is 142 tools (was 134 in 0.26.0).
+
 ## [0.26.0] - 2026-12-07
 
 ### Changed

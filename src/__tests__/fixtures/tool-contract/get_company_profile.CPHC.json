@@ -1,0 +1,48 @@
+{
+  "data": {
+    "ticker": "CPHC",
+    "cik": "0001672909",
+    "companyName": "Canterbury Park Holding Corporation",
+    "sector": "Consumer Cyclical",
+    "industry": "Gambling, Resorts & Casinos",
+    "website": "https://www.canterburypark.com",
+    "description": "Canterbury Park Holding Corporation (CPHC) is a multifaceted enterprise that operates through its subsidiaries across several key business areas. Its equestrian racing division offers year-round simulcasts of horse races, alongside seasonal wagering opportunities on live thoroughbred and quarter horse competitions. The company's card-based gaming venue provides unbanked card games, including popular options like poker and various other table games. Canterbury Park's hospitality and dining operations are extensive, encompassing the management of concession stands, full-service restaurants, buffet options, and bars. This includes café-style dining and full bars located within its casino and simulcast areas. Additionally, this segment provides lounge services, a buffet restaurant, food and beverage provisions during live racing events, and catering for special occasions. The development arm focuses on real estate projects, pursuing a range of opportunities such as residential construction, office spaces, dining establishments, hotels, entertainment complexes, and retail developments. Beyond these core segments, the corporation also oversees ancillary services and activities like parking management, advertising signage, publication sales, and various other entertainment events. Canterbury Park Holding Corporation was founded in 1994 and is headquartered in Shakopee, Minnesota.",
+    "marketCap": 79951283,
+    "exchange": "NASDAQ",
+    "country": "US",
+    "fullTimeEmployees": 226,
+    "identityCik": "0001672909",
+    "fetchedAt": "2026-12-24T06:00:05.950Z",
+    "businessCountry": {
+      "code": "US",
+      "label": "United States",
+      "source": "company_profile"
+    },
+    "incorporation": {
+      "code": "MN",
+      "label": "Minnesota",
+      "group": "other",
+      "offshore": false,
+      "usState": true,
+      "source": "edgar_submissions"
+    },
+    "marketCapAsOf": "2026-12-24 15:33:28.379+00",
+    "marketCapEstimated": false,
+    "marketCapWithheldReason": null,
+    "sharesOutstanding": 5197717,
+    "sharesOutstandingEstimated": false,
+    "sharesOutstandingEstimateKind": null,
+    "sharesOutstandingAsOf": "2026-11-12",
+    "sharesOutstandingAsOfKind": "stated",
+    "sharesOutstandingSource": "dilution-snapshot",
+    "sharesOutstandingAccession": null,
+    "ipoDate": null,
+    "listingStatus": null,
+    "delisted": null,
+    "halted": false,
+    "haltCode": null,
+    "haltedAt": null,
+    "haltReason": null,
+    "resumptionAt": null
+  }
+}

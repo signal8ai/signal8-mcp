@@ -53,7 +53,8 @@
  *     get_burn_rate_comparison, get_offerings_since_anchor, get_cash_runway_calendar
  * - Dilution (Signal8 Pro tier): get_dilution_coverage, get_dilution_coverage_list, get_dilution_risk,
  *     get_dilution_snapshot, get_dilution_instruments, get_baby_shelf_capacity,
- *     get_dilution_performance, get_dilution_history
+ *     get_dilution_performance, get_dilution_history, get_financing_restrictions,
+ *     get_expiring_restrictions (2026-12-26, behind api_financing_restrictions)
  * - Underwriters (2026-11-17): get_underwriter_stats (firm stats for any key; the
  *     deal list and pipeline rows Signal8 Pro, decided by the backend route)
  * - Transactions (2026-12-01): get_stock_offerings (deal rows; delayed preview
@@ -110,10 +111,23 @@ import { registerDonorTools } from './donors.js';
 import { registerPolicyTools } from './policy.js';
 import { registerFloorIntelligenceTools } from './floor-intelligence.js';
 import { registerPremarketTools } from './premarket.js';
+import { registerPremarketWatchlistTool } from './premarket-watchlist.js';
 import { registerSocialCalendarTools } from './social-calendar.js';
 import { registerLearnTools } from './learn.js';
 import { registerStreamTools } from './streams.js';
+import { endTrialToolsEnabled, registerBillingTools } from './billing.js';
+import { registerCryptoPaymentTools } from './crypto-payment.js';
+import { octoToolsEnabled, registerOctoTools } from './octo.js';
+import { registerTradeDraftTools } from './trade-draft.js';
 import { withFreeTasterScope } from '../free-taster.js';
+import {
+  descriptionFor,
+  hiddenToolsFor,
+  neutralCommerceFor,
+  neutralizeToolResult,
+  neutralPlanMessage,
+  type McpClientKind,
+} from '../client-policy.js';
 
 /**
  * Register the live Signal8 MCP tools on the server (every active
@@ -152,13 +166,25 @@ const OPEN_WORLD_TOOLS: ReadonlySet<string> = new Set([
   'lookup_accession_number',
   'get_cash_history',
   'get_dilution_history',
+  // An Octo answer can draw on web search as well as Signal8 data (2026-12-26).
+  'get_octo_answer',
 ]);
 
 export function registerAllTools(
   server: McpServer,
   client: Signal8ApiClient,
   brand: McpBrand = SIGNAL8_BRAND,
+  clientKind: McpClientKind = 'other',
 ): void {
+  // Per-client policy (client-policy.ts): tools hidden from this client are
+  // never registered, so they are neither listed nor callable (a tools/call
+  // for one is refused by the SDK as an unknown tool). ChatGPT results also
+  // pass through the neutral-wording scrub.
+  const hiddenForClient = hiddenToolsFor(clientKind);
+  const neutral = neutralCommerceFor(clientKind);
+  const neutralLine = brand.id === 'signal8'
+    ? neutralPlanMessage()
+    : neutralPlanMessage(brand.displayName.replace(/ MCP$/, ''), brand.upgradeUrl);
   // ---------------------------------------------------------------------------
   // Per-tool disables (QA 2026-06-16). Commented out until their data / upstream
   // issues are resolved. Re-enable by deleting the entry. Done centrally (not by
@@ -184,7 +210,7 @@ export function registerAllTools(
     'get_politician_upcoming_bills',
   ]);
   const allowed = brand.toolAllowlist ? new Set<string>(brand.toolAllowlist) : null;
-  const proGate = brand.requirePro ? createProGate(client, brand) : null;
+  const proGate = brand.requirePro ? createProGate(client, brand, Date.now, clientKind) : null;
   const originalRegisterTool = server.registerTool.bind(server) as (
     name: string,
     ...rest: unknown[]
@@ -194,6 +220,7 @@ export function registerAllTools(
     ...rest: unknown[]
   ): unknown => {
     if (DISABLED_TOOLS.has(name)) return undefined;
+    if (hiddenForClient.has(name)) return undefined;
     // Brand allowlist (DilutionScan exposes a curated subset). Selection only:
     // the tool's implementation is the Signal8 one, untouched.
     if (allowed && !allowed.has(name)) return undefined;
@@ -237,6 +264,10 @@ export function registerAllTools(
         if (typeof c.annotations.openWorldHint !== 'boolean') c.annotations.openWorldHint = OPEN_WORLD_TOOLS.has(name);
       }
     }
+    if (neutral && config && typeof config === 'object') {
+      const c = config as Record<string, unknown>;
+      if (typeof c.description === 'string') c.description = descriptionFor(clientKind, name, c.description);
+    }
     if (config && typeof config === 'object' && !('outputSchema' in config)) {
       (config as Record<string, unknown>).outputSchema = GENERIC_OUTPUT_SCHEMA;
     }
@@ -263,7 +294,16 @@ export function registerAllTools(
       const handler = others[others.length - 1];
       if (typeof handler === 'function') {
         others[others.length - 1] = (...args: unknown[]): Promise<unknown> =>
-          withFreeTasterScope(() => (handler as (...a: unknown[]) => unknown)(...args));
+          withFreeTasterScope(() => (handler as (...a: unknown[]) => unknown)(...args), { neutral });
+      }
+    }
+    // Neutral-wording clients (ChatGPT, Claude, Gemini, Perplexity): outermost, so nothing a handler, the Pro gate or the backend
+    // says reaches it with a price, an upgrade prompt or a checkout link.
+    if (neutral) {
+      const handler = others[others.length - 1];
+      if (typeof handler === 'function') {
+        others[others.length - 1] = async (...args: unknown[]): Promise<unknown> =>
+          neutralizeToolResult(await (handler as (...a: unknown[]) => unknown)(...args), neutralLine);
       }
     }
     return originalRegisterTool(name, config, ...others);
@@ -297,15 +337,28 @@ export function registerAllTools(
   registerPolicyTools(server, client);           // 3 policy-event overlap tools (feature-2175): EO list + per-politician overlap + leaderboard
   registerFloorIntelligenceTools(server, client); // 3 floor-intelligence tools: legislative catalyst calendar + bill impact + per-politician upcoming bills
   registerPremarketTools(server, client);        // 3 premarket/RVOL tools (feature-2300): get_rvol_history, get_live_rvol, get_premarket_scanner
+  registerPremarketWatchlistTool(server, client); // get_premarket_watchlist (2026-12-24): scanner + dilution overhang/risk + reverse split + compliance in one call
   registerSocialCalendarTools(server, client);   // 6 social-calendar / reverse-split tools: get_upcoming_reverse_splits, get_recent_uplistings, get_reverse_split_lifecycle, get_reverse_splits_list, get_ended_reverse_splits, get_reverse_split_authority
   registerLearnTools(server, client);            // 3 Academy tools (keyless): search_learn_guides, get_learn_guide, define_term
+  registerCryptoPaymentTools(server, client);  // create_pro_crypto_payment (NOT read-only), get_crypto_payment_status (2026-12-26): pay for Signal8 Pro in crypto; backend toggle crypto_payments
   registerStreamTools(server, client);           // get_stream_events (2026-11-28): poll the real-time WebSocket's 24 h log (filings, press releases, analyses)
+  if (brand.id === 'signal8') registerTradeDraftTools(server, client); // draft_order (NOT read-only, never places; 2026-12-26): a brokerage order DRAFT + Signal8 confirm link; backend toggle mcp_trade_drafts
+  // end_trial_preview + end_trial_confirm (2026-12-26): dark unless
+  // SIGNAL8_MCP_END_TRIAL_TOOLS=true, so the default tool list, catalog and
+  // pinned count are unchanged. The backend route has its own fail-closed
+  // toggle (`mcp_end_trial_tool`). Signal8 brand only: no brand allowlist names them.
+  if (brand.id === 'signal8' && endTrialToolsEnabled()) registerBillingTools(server, client);
+  // ask_octo + get_octo_answer (2026-12-26): ask Octo, metered by the same
+  // allowance as the app. Listed by default (SIGNAL8_MCP_OCTO_TOOLS=false hides
+  // them); the backend routes need the fail-closed toggle `mcp_octo_ask`.
+  // Signal8 brand only (tools/octo.ts).
+  if (brand.id === 'signal8' && octoToolsEnabled()) registerOctoTools(server, client);
 
   // Curated brands only: the Signal8 Pro cross-sell (signal8-pro-catalog.ts).
   // Registered through the ORIGINAL registerTool on purpose: it is not a Signal8
   // catalogue tool (so no brand allowlist entry) and it must NOT sit behind the
   // brand's Pro gate, because it is the upgrade path a free account reads.
-  if (brand.toolAllowlist) {
+  if (brand.toolAllowlist && !hiddenForClient.has(SIGNAL8_PRO_COVERAGE_TOOL)) {
     const payload = signal8ProCoverage(brand);
     originalRegisterTool(
       SIGNAL8_PRO_COVERAGE_TOOL,

@@ -13,8 +13,19 @@ import { type Signal8ApiClient } from './api-client.js';
 import { SIGNAL8_BRAND, type McpBrand } from './brand.js';
 import { VERSION } from './version.js';
 import { registerAllTools } from './tools/index.js';
+import { OCTO_INSTRUCTIONS, octoToolsEnabled } from './tools/octo.js';
 import { registerAllResources } from './resources/index.js';
 import { registerAllPrompts } from './prompts/index.js';
+import { instructionsFor, type McpClientKind } from './client-policy.js';
+
+/**
+ * The brand's instructions, plus the Ask Octo workflow while those tools are
+ * registered (tools/octo.ts; listed unless SIGNAL8_MCP_OCTO_TOOLS=false), so the
+ * instructions never name a tool this process does not list.
+ */
+export function withOctoInstructions(brand: McpBrand, env: NodeJS.ProcessEnv = process.env): string {
+  return brand.id === 'signal8' && octoToolsEnabled(env) ? `${brand.instructions}\n\n${OCTO_INSTRUCTIONS}` : brand.instructions;
+}
 
 /**
  * Create a fully configured MCP server instance.
@@ -30,20 +41,29 @@ import { registerAllPrompts } from './prompts/index.js';
  *
  * @param client - Authenticated Signal8ApiClient for backend API calls
  * @param brand - Which product this process serves
+ * @param clientKind - Which assistant is asking (client-policy.ts). Decides the
+ *   hidden tools and, for ChatGPT, the neutral plan wording. Default `other`
+ *   (the full catalogue): stdio and library callers.
  * @returns Configured McpServer ready to be connected to a transport
  */
-export function createMcpServer(client: Signal8ApiClient, brand: McpBrand = SIGNAL8_BRAND): McpServer {
+export function createMcpServer(
+  client: Signal8ApiClient,
+  brand: McpBrand = SIGNAL8_BRAND,
+  clientKind: McpClientKind = 'other',
+): McpServer {
   const server = new McpServer(
     {
       name: brand.serverName,
       version: VERSION,
     },
-    { instructions: brand.instructions },
+    // Per-client policy (client-policy.ts): lines naming a tool this client
+    // does not get are dropped, so the instructions never point at one.
+    { instructions: instructionsFor(clientKind, withOctoInstructions(brand)) },
   );
 
   // Register the live tools (108 for Signal8; the brand allowlist for
   // DilutionScan). See tools/index.ts for the per-domain breakdown.
-  registerAllTools(server, client, brand);
+  registerAllTools(server, client, brand, clientKind);
 
   // Resources: company-profile (dynamic), extraction-types (static), learn-index
   // (static), learn-guide + learn-glossary-term (dynamic, Academy). Skipped for a

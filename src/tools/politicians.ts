@@ -567,9 +567,8 @@ export function registerPoliticianTools(server: McpServer, client: Signal8ApiCli
     {
       title: 'Get Recent Congressional Votes',
       description:
-        'Get recent congressional roll-call votes across all members, sourced from GovTrack (both ' +
-        'chambers as available; currently Senate-heavy). Each vote includes member, bill info, ' +
-        'position, and result.',
+        'Get recent congressional roll-call votes across all members, House and Senate, from the ' +
+        'official roll-call records. Each vote includes member, bill info, position, and result.',
       inputSchema: z.object({
         limit: z.number().min(1).max(100).optional().describe(
           'Maximum results to return (default: 20, max: 100)',

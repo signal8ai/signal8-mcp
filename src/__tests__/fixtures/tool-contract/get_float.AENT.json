@@ -1,0 +1,123 @@
+{
+  "data": {
+    "ticker": "AENT",
+    "float": {
+      "floatShares": 3040181,
+      "source": "dilution-snapshot",
+      "asOfDate": "2026-11-12",
+      "floatEstimated": false,
+      "basisSharesOutstanding": 50979630,
+      "floatDefinition": "tradeable",
+      "nonAffiliateFloatShares": 3334581,
+      "restrictedShares": 294400,
+      "restrictedSharesDeducted": null,
+      "restrictedBlockCount": 1,
+      "floatWithheldReason": null,
+      "tradeableBasis": "convention_conservative",
+      "tradeableConvention": {
+        "base": 3334581,
+        "baseKind": "derived_float",
+        "rules": [
+          "R1_unknown_block_deducted",
+          "R8_ten_percent_presumption",
+          "R9_affiliate_band_collapsed"
+        ],
+        "deductedNoShares": 0,
+        "deductedUnknownShares": 294400,
+        "deductedGrowthShares": 0,
+        "unsizedNoBlocks": 0,
+        "unsizedUnknownBlocks": 0,
+        "unsizedIssuancesExcluded": 0,
+        "affiliateBoundResidual": 1000,
+        "asOf": null,
+        "favourableEnd": false
+      },
+      "statedLapseRelease": null,
+      "alternateFloatIfRule144Lapsed": null,
+      "rule144HoldingPeriods": null,
+      "resaleEffectReleases": null,
+      "scheduledReleases": null,
+      "snapshotSplitRebaseFactor": null,
+      "snapshotDepositaryRatio": null,
+      "affiliateBasisStale": false,
+      "basisSpanDays": 49,
+      "affiliateBasis": {
+        "issuedSinceBasisPct": 0,
+        "issuedSinceBasisShares": 0,
+        "unsizedIssuances": 0,
+        "signal": "stated_basis",
+        "anchorSource": "stated",
+        "anchorDate": "2026-09-08",
+        "floatLowerBound": 3334581,
+        "floatUpperBound": 3334581,
+        "form4Corroboration": null,
+        "affiliateSharesRollForward": null,
+        "growthAlreadyDeducted": false
+      },
+      "affiliateAnchorDate": "2026-09-24",
+      "affiliateShares": 47645049,
+      "coverPageShares": null,
+      "postCoverIssuances": [],
+      "pendingIssuances": null,
+      "sharesOutstandingBasisText": "Class A common stock only (the class listed under AENT), as stated on the Form 10-Q cover as of November 10, 2026: 50,979,630 shares. The 60,000,000 contingent Class E shares held in escrow are a separate unlisted class and are not counted here; they are recorded in otherShareClasses. No post-cover issuance appears in the corpus. The count is unchanged from the September 8, 2026 record date, the September 10, 2026 10-K cover and the September 30, 2026 balance sheet. There is no depositary structure and no stock split in the corpus.",
+      "sharesOutstandingAsOf": "2026-11-10",
+      "floatAsOf": null,
+      "floatUnsizedIssuances": 0,
+      "affiliatePresumption": {
+        "holders": [
+          {
+            "holder": "Ogilvie Legacy Trust dated September 14, 2021",
+            "pct": 16.78,
+            "shares": 8554025
+          }
+        ],
+        "favourableEndFloat": 11594206
+      },
+      "affiliateBandCollapse": {
+        "floor": 47644049,
+        "ceiling": 47645049,
+        "gap": 1000
+      },
+      "sharesOutstandingAsOfKind": "stated",
+      "sharesOutstandingSource": "dilution-snapshot",
+      "sharesOutstandingAccession": "0001493152-26-051226",
+      "sharesOutstandingFilingDate": "2026-11-12",
+      "sharesOutstandingFilingForm": "10-Q",
+      "sharesOutstandingAccessionStatus": "resolved",
+      "sharesOutstandingAccessionNote": null,
+      "sharesOutstandingDerivation": "one_statement",
+      "otherShareClasses": [
+        {
+          "designation": "contingent Class E common stock",
+          "listing": "unlisted",
+          "economicBasis": "not_stated",
+          "asOf": "2026-11-10",
+          "splitsSinceAsOf": [],
+          "source": {
+            "accession": "0001493152-26-051226",
+            "formType": "10-Q",
+            "filingDate": "2026-11-12"
+          },
+          "sharesAsStated": 60000000,
+          "sharesCurrent": 60000000,
+          "basis": "as_stated",
+          "rebased": false,
+          "splitsApplied": [],
+          "basisRefusal": null
+        }
+      ],
+      "asOfDateKind": "newest_filing_read",
+      "asOfDateForm": null,
+      "nonAffiliateFloatAsOf": "2026-11-10",
+      "nonAffiliateFloatAsOfKind": "share_count_as_of",
+      "listedSecurity": "shares",
+      "adsRatio": null,
+      "adsRatioReason": "not_a_depositary_listing",
+      "floatUnit": "shares",
+      "floatUnitReason": "ordinary_listing",
+      "filingShareCount": null,
+      "filingShareCountReason": "not_held",
+      "filingShareCountNote": "We hold no cover-page share count from this issuer’s XBRL filings. Issuers that report the count per share class, and issuers that do not file XBRL, are not covered."
+    }
+  }
+}

@@ -83,6 +83,10 @@ export function registerEventsAndAtmTools(server: McpServer, client: Signal8ApiC
         'carries `confirmed`; a `confirmed: false` split appears only in the announcement calendar, which ' +
         'retains every announcement and retracts none, so it is usually an amended or superseded ' +
         'announcement and occasionally a real split the effected-splits ledger missed. Both are returned. ' +
+        'On an ADS issuer whose own filings date every ADS ratio change, each matched by a confirmed row, and ' +
+        'whose changes multiply to its stated current ratio, an unconfirmed row inside that span carries ' +
+        '`supersededBy: "ads_ratio_chain"` (the ratio leaves no room for it) and is counted in ' +
+        '`supersededSplitCount`, not `unconfirmedSplitCount`, so it no longer withholds the cumulative. ' +
         '`ratioDisplay` and `type` are likewise null for a ratio whose exact factor cannot be determined. ' +
         'Not every vendor "split" is a split: stock dividends and other distributions under 25%, spin-off ' +
         'price factors and consolidations under 1.5x are returned in `nonSplitAdjustments` (each with a ' +
@@ -91,7 +95,7 @@ export function registerEventsAndAtmTools(server: McpServer, client: Signal8ApiC
         'Scope: dated splits only, i.e. splits that executed plus calendar announcements that carry a date. ' +
         'A reverse split that was proposed, is waiting on a shareholder vote, or was approved with no ' +
         'effective date set is not listed here; those stages are in the reverse-split lifecycle data ' +
-        '(per ticker and across tickers).',
+        '(per ticker and across tickers). Any other null field means not measured, not zero.',
       inputSchema: z.object({
         ticker: z.string().describe('Stock ticker symbol (e.g., AAPL, TSLA)'),
       }),

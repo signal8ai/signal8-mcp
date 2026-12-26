@@ -1,0 +1,42 @@
+{
+  "ticker": "AIRI",
+  "totalSplits": 3,
+  "reverseSplitCount": 3,
+  "cumulativeReverseSplitRatio2yr": null,
+  "cumulativeWithheldReason": "unconfirmed_splits_in_window",
+  "unconfirmedSplitCount": 2,
+  "supersededSplitCount": 0,
+  "splits": [
+    {
+      "date": "2026-12-03",
+      "ratio": 0.2,
+      "type": "reverse",
+      "ratioDisplay": "1:5",
+      "confirmed": false,
+      "symbolAtSplit": "AIRI"
+    },
+    {
+      "date": "2026-11-20",
+      "ratio": 0.2,
+      "type": "reverse",
+      "ratioDisplay": "1:5",
+      "confirmed": false,
+      "symbolAtSplit": "AIRI"
+    },
+    {
+      "date": "2022-10-18",
+      "ratio": 0.1,
+      "type": "reverse",
+      "ratioDisplay": "1:10",
+      "confirmed": true,
+      "symbolAtSplit": "AIRI"
+    }
+  ],
+  "nonSplitAdjustmentCount": 0,
+  "nonSplitAdjustments": [],
+  "identity": {
+    "cik": null,
+    "symbolsMerged": [],
+    "siblingsExcluded": []
+  }
+}

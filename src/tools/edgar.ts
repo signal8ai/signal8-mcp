@@ -107,8 +107,11 @@ export function registerEdgarTools(server: McpServer, client: Signal8ApiClient):
         'filings enriched with company metadata: ticker, sector, industry, exchange, market cap, ' +
         'and price. Answers questions like "all S-1 filings from biotech companies under $500M market ' +
         'cap" or "recent 8-K filings from Technology sector companies". Results are filings, not a ' +
-        'company universe or a company count. Only the 500 largest matching companies by market cap are ' +
-        'searched (narrower filters reach smaller ones). Filters for float, price, company type, foreign ' +
+        'company universe or a company count. Every matching company is searched and pagination.total is a ' +
+        'real count; with more than 1,000 matching companies paging stops at row 500 (narrow the dates). A ' +
+        'company with no measured market cap is excluded from any market-cap filter and counted in ' +
+        'filters_applied.companies_unmeasured_market_cap (capTier "unknown" asks for them). Market cap and price ' +
+        'are current values, not as of the filing. Filters for float, price, company type, foreign ' +
         'issuer, recent IPO, full-text queries and 8-K item codes are not available here. ' + ARCHIVE_SCOPE,
       inputSchema: z.object({
         formTypes: z.string().optional().describe(
@@ -127,6 +130,10 @@ export function registerEdgarTools(server: McpServer, client: Signal8ApiClient):
         ),
         minMarketCap: z.number().optional().describe('Minimum market cap in USD (e.g., 1000000000 for $1B)'),
         maxMarketCap: z.number().optional().describe('Maximum market cap in USD (e.g., 500000000 for $500M)'),
+        capTier: z.string().optional().describe(
+          'Comma-separated cap tiers: nano (under $50M), micro ($50M to $300M), small ($300M to $2B), mid ($2B ' +
+          'to $10B), large ($10B to $200B), mega ($200B and up), unknown (no measured market cap)',
+        ),
         sortBy: z.enum(['filing_date', 'form_type', 'company_name']).optional().describe(
           'Sort results by field (default: filing_date). Ties are broken by filing id, so a given ' +
           'page is stable and reproducible for a fixed corpus.',
@@ -142,7 +149,7 @@ export function registerEdgarTools(server: McpServer, client: Signal8ApiClient):
       }),
       annotations: { readOnlyHint: true },
     },
-    async ({ formTypes, dateFrom, dateTo, sector, industry, exchange, minMarketCap, maxMarketCap, sortBy, sortOrder, page, pageSize }) =>
+    async ({ formTypes, dateFrom, dateTo, sector, industry, exchange, minMarketCap, maxMarketCap, capTier, sortBy, sortOrder, page, pageSize }) =>
       toolHandler(() =>
         client.get('/edgar/screen', {
           ...(formTypes ? { formTypes } : {}),
@@ -153,6 +160,7 @@ export function registerEdgarTools(server: McpServer, client: Signal8ApiClient):
           ...(exchange ? { exchange } : {}),
           ...(minMarketCap !== undefined ? { minMarketCap: String(minMarketCap) } : {}),
           ...(maxMarketCap !== undefined ? { maxMarketCap: String(maxMarketCap) } : {}),
+          ...(capTier ? { capTier } : {}),
           ...(sortBy ? { sortBy } : {}),
           ...(sortOrder ? { sortOrder } : {}),
           ...(page !== undefined ? { page: String(page) } : {}),

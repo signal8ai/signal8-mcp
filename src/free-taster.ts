@@ -98,10 +98,13 @@ export function recordFreeTasterHeaders(headers: { get(name: string): string | n
   if (info) scope.info = info;
 }
 
-/** The line the end user sees. */
-export function freeTasterNotice(info: FreeTasterInfo): string {
-  const unlock = `Signal8 Pro unlocks every tool with no daily cap: ${info.upgradeUrl ?? 'https://signal8.ai/pro'}`;
-  const daily = `Free Signal8 calls left today: ${info.remaining} of ${info.limit} (resets at midnight ET). ${unlock}`;
+/**
+ * The line the end user sees. `neutral` (ChatGPT, client-policy.ts): the count
+ * and reset only, with no plan pitch and no upgrade or checkout link.
+ */
+export function freeTasterNotice(info: FreeTasterInfo, opts: { neutral?: boolean } = {}): string {
+  const unlock = opts.neutral ? '' : ` Signal8 Pro unlocks every tool with no daily cap: ${info.upgradeUrl ?? 'https://signal8.ai/pro'}`;
+  const daily = `Free Signal8 calls left today: ${info.remaining} of ${info.limit} (resets at midnight ET).${unlock}`;
   if (!info.dilution) return daily;
   const d = info.dilution;
   return `${daily}\nFree dilution snapshots left this week: ${d.remaining} of ${d.limit} (resets Monday at midnight ET; a ticker already read this week can be read again).`;
@@ -118,12 +121,12 @@ interface ToolResultLike {
  * headers and the result is a success, append the notice as a second text
  * item (structuredContent is left untouched so its schema still validates).
  */
-export async function withFreeTasterScope<R>(fn: () => Promise<R> | R): Promise<R> {
+export async function withFreeTasterScope<R>(fn: () => Promise<R> | R, opts: { neutral?: boolean } = {}): Promise<R> {
   const scope: Scope = { info: null };
   const result = await storage.run(scope, async () => fn());
   const info = scope.info;
   if (!info || !result || typeof result !== 'object') return result;
   const r = result as unknown as ToolResultLike;
   if (r.isError === true || !Array.isArray(r.content)) return result;
-  return { ...r, content: [...r.content, { type: 'text', text: freeTasterNotice(info) }] } as unknown as R;
+  return { ...r, content: [...r.content, { type: 'text', text: freeTasterNotice(info, opts) }] } as unknown as R;
 }

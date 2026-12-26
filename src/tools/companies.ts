@@ -91,7 +91,8 @@ export function registerCompanyTools(server: McpServer, client: Signal8ApiClient
         'Get an enriched company profile by ticker symbol, former ticker or SEC CIK. Returns CIK, exchange, sector, ' +
         'industry, market cap, employee count, description, and other fundamental data in a ' +
         'lightweight response. Includes halted/haltCode/haltedAt trading-halt status on every call ' +
-        '(false/null when trading normally); a halted-but-listed ticker reports delisted:false. ' +
+        '(false/null when trading normally, as are haltReason and resumptionAt); a halted-but-listed ticker ' +
+        'reports delisted:false. ' +
         '`sharesOutstanding` is dated: `sharesOutstandingAsOf` + `sharesOutstandingAsOfKind` ("stated" = the ' +
         'issuer\'s statement date; "checked" = when it was last confirmed against a vendor; "none" = date not recorded) and a ' +
         'vendor-free `sharesOutstandingSource`. The count is only meaningful with its date. A null count means not measured; it does not mean zero. ' +
@@ -99,9 +100,9 @@ export function registerCompanyTools(server: McpServer, client: Signal8ApiClient
         'and country come from reference data and every field Signal8 lacks is null. ' +
         '`country` / `businessCountry` {code, label, source} = where the company is HEADQUARTERED (source ' +
         '"company_profile", else "sec_address" from the address it files with the SEC); `incorporation` ' +
-        '{code, label, group, offshore, usState, source} = where it is INCORPORATED (same resolver as ' +
-        'get_domicile_history). They often differ (JEM: headquarters Hong Kong, incorporated Cayman). ' +
-        'Null = not measured, never "US".',
+        '{code, label, group, offshore, usState, source} = where it is INCORPORATED (the same resolver as ' +
+        'the domicile history data). They often differ (JEM: headquarters Hong Kong, incorporated Cayman). ' +
+        'Null = not measured, never "US". Any other null field also means not measured, not zero.',
       inputSchema: z.object({
         ticker: companyIdSchema,
       }),

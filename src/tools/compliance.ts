@@ -158,7 +158,9 @@ export function registerComplianceTools(server: McpServer, client: Signal8ApiCli
         'are dated after window.from (the previous trading date) up to and including date. Each row has ticker, ' +
         'companyName, kind, eventDate, statedDeadline with deadlineBasis, standards, rule, exchange, the source ' +
         '(form, dashed accession, link), lastClose with lastCloseAsOf, and detail (hearingDate, suspensionDate, ' +
-        'bankruptcy stage, Form 25 effectiveOn). statedDeadline is set only when the exchange or an accepted ' +
+        'bankruptcy stage with the stated petitionDate and petitionRecency ("earlier" = a later event in an old case, ' +
+        'not a new petition), Form 25 effectiveOn and suspendedOn as the exchange\'s filing states them, null when not ' +
+        'stated; ruleDefaultEffectiveOn is computed, filing date + 10 days, never a stated date). statedDeadline is set only when the exchange or an accepted ' +
         'compliance plan states the date; Signal8 estimates are never included. note reads "Reverse split within the ' +
         'prior 12 months ... so no cure period" only when a recorded reverse split executed within 365 days before a ' +
         'Nasdaq bid-price matter, with priorReverseSplit giving its date and ratio. A null field means not measured: ' +
@@ -247,7 +249,7 @@ export function registerComplianceTools(server: McpServer, client: Signal8ApiCli
         'to and from (comma-separated: a jurisdiction such as cayman, bvi, bermuda, NV, Delaware, an EDGAR code, or ' +
         'offshore / us / non_us) and stage (proposed, approved, completed). total is the number of matching rows ' +
         'before limit. Only moves the company states are listed; a change seen only on filing covers is on that ' +
-        'company\'s get_domicile_history, not here. For one company\'s full log use get_domicile_history. A company ' +
+        'company\'s own domicile history, not here, and that history is also the full per-company log. A company ' +
         'absent from the list is not a finding that it has not moved, and a move says nothing about any future ' +
         'corporate action.',
       inputSchema: z.object({
@@ -284,7 +286,7 @@ export function registerComplianceTools(server: McpServer, client: Signal8ApiCli
         'questions such as whether a company received a deficiency notice, whether it faces a delisting ' +
         'determination and when its hearing request deadline is. activeDeficiencies are the open ones; deficiencyHistory is everything on record. ' +
         'Each notice has filingDate, noticeType, exchange, ruleCited, the effective deadline with its basis ' +
-        '(deadlineBasis: stated in the filing, an accepted plan, an exchange event, or an ESTIMATE), ' +
+        '(deadlineBasis: stated in the filing, an accepted plan, an exchange event, or an ESTIMATE, which is only ever a bid-price notice\'s 180-day rule; an equity notice with no stated date has no deadline), ' +
         'regainedOn when the company reported regaining compliance, and on a Staff Delisting Determination ' +
         'a staffDetermination block: reason, letterDate, hearingRequestDeadline (computed by Signal8 as the ' +
         'letter date plus 7 calendar days under Nasdaq Rule 5815(a)(1); Nasdaq only), hearingStay, hearing ' +
@@ -418,7 +420,7 @@ export function registerComplianceTools(server: McpServer, client: Signal8ApiCli
       description:
         'Screen US-listed stocks by exchange listing risk. Filters (all must match): deficiencyTypes (open notices), ' +
         'maxDaysToDeadline (open notice whose deadline is 0..N days away; deadlineBasis on each row says whether ' +
-        'the exchange or an accepted plan stated it or it is a Signal8 estimate), hearingDeadlineWithinDays ' +
+        'the exchange or an accepted plan stated it or it is estimated with the 180-day bid-price rule), hearingDeadlineWithinDays ' +
         '(computed hearing request deadline of an open Staff Delisting Determination), panelExceptionEndsWithinDays ' +
         '(a Hearings Panel exception deadline), reverseSplitNeeded (an open bid-price notice and a last price below ' +
         '$1.00; not a statement that the company will split), reverseSplitNearCap (cumulative reverse splits over ' +

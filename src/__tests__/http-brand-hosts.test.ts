@@ -274,3 +274,45 @@ describe('http-transport: Grok connectors get the 401 up front, nobody else does
     expect(list.status).toBe(200);
   });
 });
+
+describe('http-transport: per-client tool policy (client-policy.ts)', () => {
+  const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const oauth = (cn: string, crh: string[]) => `mcp_at_${b64({ alg: 'HS256' })}.${b64({ sub: '1', cid: 'c', cn, crh })}.sig`;
+  const list = { jsonrpc: '2.0', id: 2, method: 'tools/list' };
+  const names = async (headers: Record<string, string>) =>
+    (rpcResult(await call('mcp.signal8.ai', 'POST', '/mcp', list, headers)).tools as Array<{ name: string }>).map((t) => t.name);
+
+  it('lists by User-Agent on keyless discovery and by the token client on later calls', async () => {
+    const generic = await names({ 'User-Agent': 'node' });
+    expect(generic).toContain('draft_order');
+    expect(generic).toContain('create_pro_crypto_payment');
+
+    const gptUa = await names({ 'User-Agent': 'openai-mcp/1.0.0' });
+    expect(gptUa).not.toContain('draft_order');
+    expect(gptUa).not.toContain('create_pro_crypto_payment');
+    expect(gptUa.length).toBe(generic.length - 3);
+
+    const claudeUa = await names({ 'User-Agent': 'Claude-User' });
+    expect(claudeUa).toContain('draft_order');
+    expect(claudeUa).not.toContain('get_crypto_payment_status');
+    expect(claudeUa.length).toBe(generic.length - 2);
+
+    // tools/list carries no clientInfo; the OAuth token says who it was issued to.
+    const gptToken = await names({ Authorization: `Bearer ${oauth('ChatGPT', ['chatgpt.com'])}` });
+    expect(gptToken).toEqual(gptUa);
+    const claudeToken = await names({ Authorization: `Bearer ${oauth('Claude', ['claude.ai'])}` });
+    expect(claudeToken).toEqual(claudeUa);
+  });
+
+  it('refuses a hidden tool on tools/call (never reaches the backend)', async () => {
+    const r = await call(
+      'mcp.signal8.ai',
+      'POST',
+      '/mcp',
+      { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'draft_order', arguments: { ticker: 'AAPL', side: 'buy', quantity: 1 } } },
+      { Authorization: `Bearer ${oauth('ChatGPT', ['chatgpt.com'])}` },
+    );
+    expect(r.status).toBe(200);
+    expect(r.body).toMatch(/draft_order not found/i);
+  });
+});

@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "ticker": "CPHC",
+    "days": 60,
+    "rows": [
+      {
+        "date": "2026-10-26",
+        "floatShares": 2855211,
+        "sharesOutstanding": 5183394,
+        "source": "dilution-snapshot",
+        "floatExceedsSharesOutstanding": false,
+        "floatAdjustment": "none",
+        "splitFactor": 1,
+        "firstPublished": null
+      },
+      {
+        "date": "2026-10-27",
+        "floatShares": 2855211,
+        "sharesOutstanding": 5183394,
+        "source": "dilution-snapshot",
+        "floatExceedsSharesOutstanding": false,
+        "floatAdjustment": "none",
+        "splitFactor": 1,
+        "firstPublished": null
+      },
+      {
+        "date": "2026-10-28",
+        "floatShares": 2855211,
+        "sharesOutstanding": 5183394,
+        "source": "dilution-snapshot",
+        "floatExceedsSharesOutstanding": false,
+        "floatAdjustment": "none",
+        "splitFactor": 1,
+        "firstPublished": null
+      }
+    ],
+    "coverage": {
+      "forwardOnlySince": "2026-07-28",
+      "tickerEarliest": "2026-07-28",
+      "backfilled": false
+    },
+    "provenanceBreaks": []
+  }
+}
