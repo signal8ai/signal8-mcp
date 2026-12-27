@@ -74,4 +74,27 @@ describe('requiresUpfrontAuth (grok.com connectors, measured 2026-11-20)', () =>
   it('only reads the client name off an initialize message', () => {
     expect(requiresUpfrontAuth(undefined, { method: 'tools/list', params: { clientInfo: { name: 'grok-validator' } } })).toBe(false);
   });
+
+  it('reads a modern (2026-07-28) client name off the per-request _meta', () => {
+    const modern = (name: string, method = 'server/discover') => ({
+      jsonrpc: '2.0',
+      id: 1,
+      method,
+      params: { _meta: { 'io.modelcontextprotocol/clientInfo': { name, version: '1' } } },
+    });
+    expect(requiresUpfrontAuth(undefined, modern('grok-validator'))).toBe(true);
+    expect(requiresUpfrontAuth(undefined, modern('connectors-manager', 'tools/list'))).toBe(true);
+    expect(requiresUpfrontAuth(undefined, modern('claude-ai'))).toBe(false);
+  });
+});
+
+describe('modern (2026-07-28) discovery', () => {
+  it('server/discover is an unauthenticated discovery method', () => {
+    expect(UNAUTH_DISCOVERY_METHODS.has('server/discover')).toBe(true);
+    expect(isDiscoveryOnly({ jsonrpc: '2.0', id: 1, method: 'server/discover', params: { _meta: {} } })).toBe(true);
+  });
+
+  it('tools/call with a modern envelope is still not discovery', () => {
+    expect(isDiscoveryOnly({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_quote', _meta: {} } })).toBe(false);
+  });
 });

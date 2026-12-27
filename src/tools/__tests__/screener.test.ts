@@ -2,7 +2,7 @@
  * Unit tests for screen_companies MCP tool — halt awareness (task-2286,
  * feature-2260 Wave 4).
  *
- * Verifies the excludeHalted input param (zod/v3 + .describe()), the
+ * Verifies the excludeHalted input param (with .describe()), the
  * forward-only-on-true rule (string-coercion trap), and that per-row halt
  * fields pass through untouched (the MCP layer does no response mapping).
  */
@@ -55,7 +55,7 @@ describe('screen_companies — halt awareness (task-2286)', () => {
     expect(schema.safeParse({ excludeHalted: true }).success).toBe(true);
     expect(schema.safeParse({ excludeHalted: false }).success).toBe(true);
     expect(schema.safeParse({ excludeHalted: 'yes' }).success).toBe(false);
-    // zod/v3 .describe() must survive (MEMORY.md tools/list gotcha)
+    // .describe() must survive into tools/list
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const shape = (tool.config.inputSchema as any).shape;
     expect(shape.excludeHalted.description).toContain('trading halt');
@@ -105,7 +105,7 @@ describe('screen_companies — exchange filter (task-2302)', () => {
     expect(get).toHaveBeenLastCalledWith('/screener', { minVolume: '1000' });
   });
 
-  it('schema declares optional exchange and keeps its zod/v3 .describe()', () => {
+  it('schema declares optional exchange and keeps its .describe()', () => {
     const schema = tool.config.inputSchema as z.ZodSchema;
     expect(schema.safeParse({ exchange: 'NYSE' }).success).toBe(true);
     expect(schema.safeParse({}).success).toBe(true);
@@ -160,7 +160,7 @@ describe('get_premarket_scan_history (task-2301)', () => {
     expect(schema.safeParse({ date: '2026-07-20', limit: 500 }).success).toBe(false);
   });
 
-  it('keeps zod/v3 .describe() on the date param (tools/list gotcha)', () => {
+  it('keeps its .describe() on the date param', () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const shape = (tool.config.inputSchema as any).shape;
     expect(shape.date.description).toContain('YYYY-MM-DD');
@@ -184,7 +184,7 @@ describe('get_premarket_scan_history (task-2301)', () => {
     }
   });
 
-  it('keeps zod/v3 .describe() on the asOfTime param documenting the basis fallback', () => {
+  it('keeps its .describe() on the asOfTime param documenting the basis fallback', () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const shape = (tool.config.inputSchema as any).shape;
     expect(shape.asOfTime.description).toContain('basis');

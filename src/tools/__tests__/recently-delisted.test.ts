@@ -68,7 +68,7 @@ describe('get_recently_delisted', () => {
       const m = new RegExp(`export type ${name} =([^;]+);`).exec(src);
       return [...(m?.[1] ?? '').matchAll(/'([a-z_]+)'/g)].map((x) => x[1]).sort();
     };
-    const opts = (k: string): string[] => [...(shape()[k]._def.innerType._def.values as string[])].sort();
+    const opts = (k: string): string[] => [...(shape()[k]._def.innerType.options as string[])].sort();
     expect(opts('reason')).toEqual(union('DelistingReason'));
     expect(opts('securityKind')).toEqual(union('DelistedSecurityKind'));
   });

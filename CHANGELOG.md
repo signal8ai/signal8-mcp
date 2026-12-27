@@ -7,6 +7,71 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-27
+
+### Changed
+- **MCP protocol 2026-07-28, dual-era.** Moved from the v1 TypeScript SDK (`@modelcontextprotocol/sdk` 1.26) to the
+  v2 SDK (`@modelcontextprotocol/server` 2.6 + `@modelcontextprotocol/node`). The hosted HTTP server
+  (`createMcpHandler`) and the stdio entry (`serveStdio`) now answer `server/discover` and per-request `_meta`
+  requests at 2026-07-28, and keep serving 2025-era clients that open with `initialize` (2025-11-25, 2025-06-18,
+  2025-03-26), statelessly. A 2026-07-28 client no longer gets a 400 on its first probe and no longer has to fall
+  back. An unknown modern version gets the spec's `-32022` UnsupportedProtocolVersionError.
+- `server/discover` is served without a key, like `initialize` and `tools/list`; tool calls still need one.
+- Tool schemas are zod 4 (>= 4.2, now a dependency instead of a peer). Input JSON Schemas are emitted as draft
+  2020-12 (was draft-07). Requires Node 20+.
+
+### Added
+- **`get_bulk_minute_bars({ tickers, from, to, interval?, format?, session? })`**: many symbols of 1m / 5m / 1d
+  bars in one gzipped CSV or NDJSON file, returned as a short-lived signed download link. Priced in bulk credits per
+  ticker-day. Highest API plan.
+- **`get_premarket_scan_history`** now answers from point-in-time stored scans for every day, with no market-cap
+  floor, and returns 503 `SCAN_TIMEOUT` instead of a 500 when a day is slow.
+- **`get_fails_to_deliver({ ticker, from?, to? })`**: SEC fails-to-deliver per settlement date for one company
+  (`quantity` = the cumulative fails balance, the SEC file's `price`, `value`), with `coverage.coverageStart` /
+  `coverageEnd`. A settlement date with no row is `not_in_files`, an uncovered weekday `not_measured`, both with null
+  figures, never zero. Window defaults to 90 days, at most 366. Signal8 Pro.
+- **`get_fails_to_deliver_leaders({ from?, to?, minValue?, minQuantity?, sortBy?, limit?, includeFunds? })`**:
+  market-wide ranking of fails-to-deliver over a settlement-date window (at most 92 days). Signal8 Pro.
+- **`get_crypto_fear_greed({ from?, to? })`**: the daily Crypto Fear & Greed index (0-100 + classification) since
+  2018-02-01, with the `attribution` block its source licence requires next to any display. Signal8 Pro.
+- Switched off until the `api_fails_to_deliver` / `api_crypto_fear_greed` toggles are on (HTTP 503 FEATURE_DISABLED).
+- **`list_macro_series({ search? })`** and **`get_macro_series({ series, from?, to?, as_of?, limit? })`**: stored US
+  government macro time series (Treasury yields and spreads, 10-year breakeven, fed funds, CPI / core CPI, PCE /
+  core PCE, unemployment, payrolls, initial claims, GDP, M2, Fed total assets, reverse repos, the TGA, the broad
+  dollar index), by id or alias ("10y yield", "cpi", "fed funds"). Each observation carries `realtimeStart` (its
+  release or revision date) and `as_of` returns the series as known on a past day, for backtests without
+  look-ahead. A missing value is `null`, never zero. `source` names the issuing agency. Signal8 Pro. Switched off
+  until the `api_macro_series` toggle is on (HTTP 503 FEATURE_DISABLED).
+- **`get_cot_positions({ market, report_type?, from?, to? })`**: weekly CFTC Commitments of Traders futures
+  positioning for one market (common name such as `gold`, `S&P 500`, `10Y note`, `EUR`, `Bitcoin CME`, a CFTC
+  contract code, or search text) in the `legacy`, `disaggregated` or `tff` report: per trader category long, short,
+  spread, the CFTC's week-over-week changes, trader counts, `net` and `netChange`. Not published is null, a report
+  week without the market is in `notReportedWeeks`; never zero. Default window 52 weeks. Signal8 Pro.
+- **`get_cot_markets({ search?, report_type?, limit? })`**: find Commitments of Traders markets and contract codes,
+  with the reports that carry each one and the common-name map.
+- Both are switched off until the `api_cot` toggle is on (HTTP 503 FEATURE_DISABLED).
+- **Crypto and 24/7 perpetual futures** (data from a decentralized perpetual futures exchange, stored by Signal8):
+  `get_crypto_derivatives_snapshot({ market?, type?, at? })`, `get_crypto_funding({ market, from?, to? })`,
+  `get_crypto_open_interest_history({ market, from?, to?, interval? })`, `get_crypto_perp_candles({ market, from?, to?, interval? })`,
+  `get_stock_perp_snapshot({ ticker })` and `get_stock_perp_history({ ticker, kind, book?, from?, to?, interval? })`.
+  Every main-book crypto perp plus single stocks, ETFs, commodities, FX, rates, crypto indices and private companies;
+  equity index markets are not carried. `coverageStart` in every reply; a gap is not measured (null), never zero.
+  Switched off until the `api_crypto_derivatives` toggle is on (HTTP 503 FEATURE_DISABLED). Paid API plan.
+- **`get_short_interest_history({ ticker, from?, to? })`**: every twice-monthly short interest settlement on record
+  for one company, as published (`history`) and carried onto today's share basis (`currentBasisHistory`, with
+  `changePercent`), plus `basisOmittedCount`, `basisUnresolved` and `spansSplit`. No settlement on record is
+  `available: false`, never zero short interest. Former and delisted symbols are accepted. Signal8 Pro.
+- **`get_short_volume_history({ ticker, from?, to? })`**: daily off-exchange short sale volume from the FINRA Reg SHO
+  daily files, one entry per weekday (`reported`, `not_in_files` or `not_measured`, the last two with null figures,
+  never zero), with `coverage.coverageStart`. Daily trade volume, not short interest. Window defaults to 30 days,
+  at most 366. Signal8 Pro.
+- Both are switched off until the `api_short_history` toggle is on (HTTP 503 FEATURE_DISABLED).
+- **`get_listing_universe`** and **`get_listing_status`**: the point-in-time universe of US exchange-listed
+  symbols for a date (daily bars from 2003), INCLUDING symbols since delisted, acquired, renamed or moved to OTC,
+  each with what became of it (listed / renamed / delisted / unknown), CIK on the date only when unambiguous
+  (symbol reuse flagged), verified renames and Form 25 basis. For backtests without survivorship bias. The
+  backend routes are dark until the `listing_universe_api` toggle is on.
+
 ## [0.27.0] - 2026-12-27
 
 ### Added

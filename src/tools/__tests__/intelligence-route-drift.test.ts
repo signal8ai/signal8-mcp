@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, it, expect, vi } from 'vitest';
-import type { z } from 'zod/v3';
+import type { z } from 'zod/v4';
 import {
   CROSS_COMPANY_TRANSACTION_TYPES,
   INSIDER_TRANSACTION_CODES,

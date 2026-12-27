@@ -9,7 +9,7 @@
  *   /learn routes (see tools/learn.ts for why it is fetched, not bundled)
  */
 
-import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { McpServer, ResourceTemplate } from '@modelcontextprotocol/server';
 import { type Signal8ApiClient } from '../api-client.js';
 
 /** `{ success, data }` envelope the public API wraps every 200 in. */

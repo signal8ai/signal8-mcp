@@ -35,7 +35,7 @@
  *   }
  */
 
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { createApiClient } from './auth.js';
 import { resolveBrand } from './brand.js';
 import { createMcpServer } from './server.js';
@@ -57,22 +57,23 @@ async function main(): Promise<void> {
   }
 
   const client = createApiClient(apiKey);
-  const server = createMcpServer(client, brand);
-  const transport = new StdioServerTransport();
-
-  await server.connect(transport);
+  // Dual-era (v2 SDK): a 2026-07-28 client's `server/discover` probe and a
+  // 2025-era `initialize` are both served from this factory. The SDK calls it
+  // once per connection, plus once for a discover probe instance it discards
+  // if the client then falls back to `initialize`.
+  const handle = serveStdio(() => createMcpServer(client, brand));
 
   // Log startup to stderr (stdout is reserved for MCP protocol messages)
   process.stderr.write(`${brand.displayName} server started (stdio transport)\n`);
 
   // Handle graceful shutdown
   process.on('SIGINT', async () => {
-    await server.close();
+    await handle.close();
     process.exit(0);
   });
 
   process.on('SIGTERM', async () => {
-    await server.close();
+    await handle.close();
     process.exit(0);
   });
 }

@@ -8,7 +8,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { z } from 'zod/v3';
+import { z } from 'zod/v4';
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -161,7 +161,7 @@ describe('edgar archive tools', () => {
     expect(d).toMatch(/null value means not stated in the filing; it does not mean zero/);
   });
 
-  it('param descriptions are zod v3 (structural) so they survive into tools/list', () => {
+  it('every param carries a description for tools/list', () => {
     for (const name of ['search_sec_filings', 'search_filing_text', 'get_filing_documents', 'get_filing_structured']) {
       const schema = toolMap.get(name)!.config.inputSchema as z.ZodObject<z.ZodRawShape>;
       expect(schema).toBeInstanceOf(z.ZodObject);

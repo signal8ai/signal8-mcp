@@ -35,8 +35,8 @@
  * real issuer.
  */
 
-import { z } from 'zod/v3';
-import { type McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { z } from 'zod/v4';
+import { type McpServer } from '@modelcontextprotocol/server';
 import { type Signal8ApiClient } from '../api-client.js';
 import { companyIdSchema } from './company-identifier.js';
 import { toolHandler } from './tool-handler.js';

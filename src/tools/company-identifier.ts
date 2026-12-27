@@ -13,7 +13,7 @@
  * cash position, insider positions by ticker, senate trades by ticker).
  */
 
-import { z } from 'zod/v3';
+import { z } from 'zod/v4';
 
 export const COMPANY_ID_DESCRIPTION =
   'Company identifier: the current ticker (e.g. "AAPL"), a former ticker of a renamed or delisted ' +
