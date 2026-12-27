@@ -17,8 +17,9 @@
  * - search_filing_text: Exhibit-level full-text search with snippets
  * - lookup_accession_number: Accession number → filing id / metadata
  *
- * 🔴 Descriptions must stay in `zod/v3` (see tools/index.ts) — under zod v4
- * every `.describe()` silently drops out of tools/list on the hosted server.
+ * Schemas are zod 4 (>=4.2) since the v2 MCP SDK move (2026-12-27): the SDK
+ * converts each schema through its own `~standard.jsonSchema`, so `.describe()`
+ * text survives even when the SDK resolves a different zod copy.
  */
 
 /**
@@ -32,8 +33,8 @@ const ARCHIVE_SCOPE =
   'SEC EDGAR itself covers earlier periods. Record-only rows (bodyStored: false) have no stored body; the ' +
   'document is at its sec.gov URL.';
 
-import { z } from 'zod/v3';
-import { type McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { z } from 'zod/v4';
+import { type McpServer } from '@modelcontextprotocol/server';
 import { type Signal8ApiClient } from '../api-client.js';
 import { toolHandler } from './tool-handler.js';
 import { shapeFilingPerformance } from './output-shaping.js';

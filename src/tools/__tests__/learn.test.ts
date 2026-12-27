@@ -1,11 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { z } from 'zod/v3';
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-expect-error -- SDK internal subpath, not in the package's public types
-import { toJsonSchemaCompat } from '@modelcontextprotocol/sdk/server/zod-json-schema-compat.js';
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-expect-error -- SDK internal subpath, not in the package's public types
-import { normalizeObjectSchema } from '@modelcontextprotocol/sdk/server/zod-compat.js';
+import { z } from 'zod/v4';
+import { toolInputJsonSchema } from '../../json-schema.js';
 import { registerLearnTools, LEARN_TRACK_SLUGS } from '../learn.js';
 import { registerAllResources } from '../../resources/index.js';
 import { registerAllPrompts } from '../../prompts/index.js';
@@ -50,14 +45,11 @@ describe('Academy (learn) tools', () => {
   });
 
   it.each(['search_learn_guides', 'get_learn_guide', 'define_term'])(
-    '%s param descriptions survive into the JSON Schema (zod/v3 gotcha)',
+    '%s param descriptions survive into the JSON Schema',
     (name) => {
       const tool = toolMap.get(name)!;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const json = toJsonSchemaCompat(normalizeObjectSchema(tool.config.inputSchema), {
-        strictUnions: true,
-        pipeStrategy: 'input',
-      }) as { properties: Record<string, { description?: string }> };
+      const json = toolInputJsonSchema(tool.config.inputSchema) as { properties: Record<string, { description?: string }> };
       for (const [prop, schema] of Object.entries(json.properties)) {
         expect(schema.description, `${name}.${prop}`).toBeTruthy();
       }

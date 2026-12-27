@@ -26,9 +26,9 @@
  * - get_insider_cross_company: Insider trading patterns across multiple companies
  */
 
-import { z } from 'zod/v3';
+import { z } from 'zod/v4';
 import { companyIdSchema } from './company-identifier.js';
-import { type McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { type McpServer } from '@modelcontextprotocol/server';
 import { type Signal8ApiClient } from '../api-client.js';
 import { toolHandler } from './tool-handler.js';
 import { shapeClusterBuys } from './output-shaping.js';

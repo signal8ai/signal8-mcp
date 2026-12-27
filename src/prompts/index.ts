@@ -8,8 +8,8 @@
  * - explain_dilution: Dilution data (Pro tools) explained through Signal8 Academy guides
  */
 
-import { z } from 'zod/v3';
-import { type McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { z } from 'zod/v4';
+import { type McpServer } from '@modelcontextprotocol/server';
 import { type Signal8ApiClient } from '../api-client.js';
 
 /**
@@ -38,9 +38,9 @@ export function registerAllPrompts(server: McpServer, _client: Signal8ApiClient)
         'Comprehensive due diligence research for a company. Guides the AI through ' +
         'a multi-step analysis covering company profile, financials, float structure, ' +
         'compliance status, insider activity, ownership, and recent news/events.',
-      argsSchema: {
+      argsSchema: z.object({
         ticker: z.string().describe('Stock ticker symbol to analyze (e.g., AAPL, TSLA)'),
-      },
+      }),
     },
     ({ ticker }) => ({
       messages: [
@@ -96,7 +96,7 @@ export function registerAllPrompts(server: McpServer, _client: Signal8ApiClient)
         'Guided stock screening and analysis workflow. First discovers available screener filters, ' +
         'then runs a customized screen, and finally drills into the top results with detailed ' +
         'company analysis. Optionally seed the screen with a sector and/or max market cap.',
-      argsSchema: {
+      argsSchema: z.object({
         sector: z
           .string()
           .optional()
@@ -107,7 +107,7 @@ export function registerAllPrompts(server: McpServer, _client: Signal8ApiClient)
           .describe(
             'Optional maximum market cap to seed the screen (e.g., "500000000" for $500M)',
           ),
-      },
+      }),
     },
     ({ sector, marketCapMax }) => {
       const seedFilters: string[] = [];
@@ -166,9 +166,9 @@ export function registerAllPrompts(server: McpServer, _client: Signal8ApiClient)
         'Deep institutional ownership analysis for a company. Tracks institutional holders, ' +
         'recent position changes, insider cluster buys, and cross-references with top AUM ' +
         'institutions to identify smart money flows and conviction signals.',
-      argsSchema: {
+      argsSchema: z.object({
         ticker: z.string().describe('Stock ticker symbol to analyze (e.g., AAPL, TSLA)'),
-      },
+      }),
     },
     ({ ticker }) => ({
       messages: [
@@ -222,9 +222,9 @@ export function registerAllPrompts(server: McpServer, _client: Signal8ApiClient)
         'coverage, risk score and snapshot (Signal8 Pro tools) and explains each instrument and ' +
         'figure using the free Signal8 Academy guides and glossary, citing their URLs. Holds the ' +
         'rule that a missing or withheld figure is NOT MEASURED, never "no dilution".',
-      argsSchema: {
+      argsSchema: z.object({
         ticker: z.string().describe('Stock ticker symbol to explain (e.g., MNTS, GNS)'),
-      },
+      }),
     },
     ({ ticker }) => ({
       messages: [

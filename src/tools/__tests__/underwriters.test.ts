@@ -5,7 +5,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { z } from 'zod/v3';
+import { z } from 'zod/v4';
 
 import { CapturingServer, type CapturedTool } from '../../__tests__/helpers.js';
 import { registerUnderwriterTools, shapeFirmIndex } from '../underwriters.js';

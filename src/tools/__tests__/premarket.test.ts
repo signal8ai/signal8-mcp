@@ -140,7 +140,7 @@ describe('premarket tools', () => {
     }
   });
 
-  it('get_rvol_history keeps zod/v3 .describe() on asOfTime (tools/list gotcha)', () => {
+  it('get_rvol_history keeps its .describe() on asOfTime', () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const shape = (toolMap.get('get_rvol_history')!.config.inputSchema as any).shape;
     expect(shape.asOfTime.description).toContain('15-minute grid');

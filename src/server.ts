@@ -8,7 +8,7 @@
  * brand in brand.ts.
  */
 
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { McpServer } from '@modelcontextprotocol/server';
 import { type Signal8ApiClient } from './api-client.js';
 import { SIGNAL8_BRAND, type McpBrand } from './brand.js';
 import { VERSION } from './version.js';

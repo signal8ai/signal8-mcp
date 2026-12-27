@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import { openAiChallengeFor } from '../http-transport.js';
 import { readFileSync } from 'node:fs';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { McpServer } from '@modelcontextprotocol/server';
 import { registerAllTools } from '../tools/index.js';
 import { DILUTIONSCAN_BRAND } from '../brand.js';
 import { join } from 'node:path';

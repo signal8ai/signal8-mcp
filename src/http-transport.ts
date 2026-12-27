@@ -5,9 +5,17 @@
  * process, the DilutionScan MCP at mcp.dilutionscan.com/mcp).
  * Extracts Bearer token from Authorization header per request.
  *
- * Stateless mode: each request creates a fresh transport and server instance.
- * This aligns with the API key-per-request auth model -- different users can
- * hit the same endpoint with different keys.
+ * Stateless mode: each request creates a fresh server instance. This aligns
+ * with the API key-per-request auth model -- different users can hit the same
+ * endpoint with different keys.
+ *
+ * DUAL-ERA (v2 MCP SDK, 2026-12-27): one `createMcpHandler` serves BOTH
+ * 2026-07-28 (modern) clients — per-request `_meta` envelope, `server/discover`
+ * — and 2025-era (legacy) clients that open with `initialize` (2025-11-25,
+ * 2025-06-18, 2025-03-26 ...), the latter through the SDK's stateless legacy
+ * fallback (`legacy: 'stateless'`). Under the v1 SDK the `server/discover`
+ * probe Claude, Claude Code, Claude Desktop and Codex send first got a 400
+ * "Unsupported protocol version: 2026-07-28" and they had to fall back.
  *
  * Brand per request (brand.ts): the request's Host is looked up in
  * `MCP_BRAND_HOSTS` (`mcp.dilutionscan.com=dilutionscan`); an unlisted host
@@ -22,7 +30,9 @@ import type { Socket } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { type Request, type Response } from 'express';
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { toNodeHandler } from '@modelcontextprotocol/node';
+import { createMcpHandler, type AuthInfo } from '@modelcontextprotocol/server';
+import { type Signal8ApiClient } from './api-client.js';
 import { createApiClient, extractBearerToken } from './auth.js';
 import {
   BRANDS,
@@ -34,8 +44,9 @@ import {
   type McpBrand,
 } from './brand.js';
 import { browserLandingUrl } from './browser-landing.js';
-import { detectClientFromRequest } from './client-policy.js';
+import { detectClientFromRequest, type McpClientKind } from './client-policy.js';
 import { isDiscoveryOnly, requiresUpfrontAuth } from './discovery-methods.js';
+import { mcpBodyParseErrorHandler, mcpErrorLogger } from './mcp-error-log.js';
 import { createMcpServer } from './server.js';
 import { VERSION } from './version.js';
 
@@ -53,7 +64,10 @@ function brandOf(req: Request): McpBrand {
 }
 
 const app = express();
+// Before express.json so a body that fails to parse is logged too (mcp-error-log.ts).
+app.use('/mcp', mcpErrorLogger());
 app.use(express.json());
+app.use('/mcp', mcpBodyParseErrorHandler);
 
 /**
  * Health check endpoint.
@@ -294,14 +308,64 @@ function sendAuthChallenge(req: Request, res: Response): void {
 }
 
 /**
+ * What one request's server is built from. Decided in the Express route (auth
+ * gate, Host → brand, client policy) and handed to the SDK's per-request
+ * factory through the pass-through `authInfo.extra`, which the SDK never reads
+ * or populates itself.
+ */
+export interface McpRequestScope {
+  client: Signal8ApiClient;
+  brand: McpBrand;
+  clientKind: McpClientKind;
+}
+
+const SCOPE_KEY = 'signal8Scope';
+
+/** The `authInfo` that carries a request's scope into the factory. Exported for tests. */
+export function scopedAuthInfo(apiKey: string, scope: McpRequestScope): AuthInfo {
+  return { token: apiKey, clientId: scope.clientKind, scopes: [], extra: { [SCOPE_KEY]: scope } };
+}
+
+/** The scope back out of `authInfo`; null when the route did not set one. Exported for tests. */
+export function scopeOf(authInfo: AuthInfo | undefined): McpRequestScope | null {
+  const scope = authInfo?.extra?.[SCOPE_KEY] as McpRequestScope | undefined;
+  return scope && typeof scope === 'object' && scope.client && scope.brand ? scope : null;
+}
+
+/** One stderr line per SDK-side rejection or error (never the body, tokens or arguments). */
+function logSdkError(source: string): (error: Error) => void {
+  return (error: Error) => {
+    process.stderr.write(
+      `${JSON.stringify({ evt: 'mcp_sdk_error', ts: new Date().toISOString(), source, message: error.message.slice(0, 300) })}\n`,
+    );
+  };
+}
+
+/**
+ * The dual-era MCP endpoint. The factory runs once per request (and the SDK
+ * builds a probe instance per `server/discover`), so registration cost is per
+ * request exactly as it was with the v1 per-request transport.
+ */
+const mcpHandler = createMcpHandler(
+  ({ authInfo }) => {
+    const scope = scopeOf(authInfo);
+    // Only reachable if a route forgot to set the scope: fail closed (500).
+    if (!scope) throw new Error('MCP request scope missing');
+    return createMcpServer(scope.client, scope.brand, scope.clientKind);
+  },
+  { legacy: 'stateless', onerror: logSdkError('handler') },
+);
+const nodeMcpHandler = toNodeHandler(mcpHandler, { onerror: logSdkError('adapter') });
+
+/**
  * MCP Streamable HTTP endpoint (POST).
  *
  * Each request:
- * 1. Extracts the Bearer token from the Authorization header
- * 2. Creates an API client authenticated with that key
- * 3. Creates a fresh McpServer for this host's brand and this client's policy
- * 4. Creates a stateless StreamableHTTPServerTransport
- * 5. Connects server to transport and handles the request
+ * 1. Applies the unauthenticated-discovery gate (401 challenge otherwise)
+ * 2. Extracts the Bearer token and creates an API client authenticated with it
+ * 3. Resolves this host's brand and this client's tool policy
+ * 4. Hands the request to the dual-era SDK handler, whose factory builds a
+ *    fresh McpServer from that scope
  */
 app.post('/mcp', async (req: Request, res: Response) => {
   // Unauthenticated requests may perform DISCOVERY only — enumerate the
@@ -324,19 +388,14 @@ app.post('/mcp', async (req: Request, res: Response) => {
     const apiKey = authHeader ? extractBearerToken(authHeader) : '';
     const brand = brandOf(req);
     // Per-client tool policy (client-policy.ts): ChatGPT and Claude get a
-    // smaller tool set, decided from clientInfo, User-Agent and the OAuth
-    // client the token was issued to. The strictest signal wins.
+    // smaller tool set, decided from clientInfo (legacy `initialize` or the
+    // modern per-request `_meta`), User-Agent and the OAuth client the token
+    // was issued to. The strictest signal wins.
     const clientKind = detectClientFromRequest(req.headers, req.body, apiKey);
     const client = createApiClient(apiKey, brand.id, clientKind);
-    const server = createMcpServer(client, brand, clientKind);
-
-    // Stateless transport: no session ID generator means no session management
-    const transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: undefined,
-    });
-
-    await server.connect(transport);
-    await transport.handleRequest(req, res, req.body);
+    // toNodeHandler forwards `req.auth` as the handler's authInfo.
+    (req as Request & { auth?: AuthInfo }).auth = scopedAuthInfo(apiKey, { client, brand, clientKind });
+    await nodeMcpHandler(req, res, req.body);
   } catch (error: unknown) {
     if (!res.headersSent) {
       const message = error instanceof Error ? error.message : 'Internal server error';
@@ -427,7 +486,8 @@ httpServer.on('connection', (socket: Socket) => {
 function gracefulShutdown(signal: string): void {
   process.stderr.write(`\nReceived ${signal}. Shutting down gracefully...\n`);
 
-  // Stop accepting new connections
+  // Stop accepting new connections. In-flight MCP exchanges are left to finish
+  // inside the grace period (mcpHandler.close() would abort them at once).
   httpServer.close(() => {
     process.stderr.write('HTTP server closed.\n');
     process.exit(0);

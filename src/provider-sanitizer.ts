@@ -51,6 +51,8 @@ export const PROVIDER_VALUES: ReadonlySet<string> = new Set<string>([
   // added 2026-12-03 (OTC tier reference data trial)
   'vianexus', 'via nexus', 'vianexus.com', 'blueskyapi', 'blueskyapi.com',
   'blue-sky data platform', 'exchange data international',
+  // added 2026-12-27 (crypto / 24/7 perps venue and its largest deployer)
+  'hyperliquid', 'hyperliquid.xyz', 'trade.xyz',
 ]);
 
 /**
@@ -68,7 +70,7 @@ const TICKER_KEY_RE = /ticker|symbol/i;
 
 /** Provider API / CDN hosts that must never leak through a URL value. */
 export const PROVIDER_DOMAIN_RE =
-  /(?:^|[/.@])(?:financialmodelingprep\.com|polygon\.io|massive\.com|sec-api\.io|databento\.com|coingecko\.com|newsquawk\.com|nasdaqtrader\.com|vianexus\.com|blueskyapi\.com)\b/i;
+  /(?:^|[/.@])(?:financialmodelingprep\.com|polygon\.io|massive\.com|sec-api\.io|databento\.com|coingecko\.com|newsquawk\.com|nasdaqtrader\.com|vianexus\.com|blueskyapi\.com|hyperliquid\.xyz|trade\.xyz)\b/i;
 
 /**
  * A press release's synthetic corpus id names the release vendor (2026-11-21:

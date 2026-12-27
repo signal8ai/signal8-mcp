@@ -131,11 +131,12 @@ describe('get_reverse_splits_list', () => {
     const enumValues = (z: any): string[] => {
       // optional(default(enum)) or optional(array(enum))
       let inner = z;
+      // zod 4: an enum exposes `.options`; an array's item schema is `_def.element`.
       for (let i = 0; i < 4 && inner?._def; i += 1) {
-        if (inner._def.values) return inner._def.values as string[];
-        inner = inner._def.innerType ?? inner._def.type;
+        if (Array.isArray(inner.options)) return inner.options as string[];
+        inner = inner._def.innerType ?? inner._def.element;
       }
-      return inner?._def?.values ?? [];
+      return Array.isArray(inner?.options) ? (inner.options as string[]) : [];
     };
     expect(enumValues(shape.view)).toEqual(['upcoming', 'approved_no_date', 'vote_pending', 'adjourned', 'recent', 'cancelled']);
     expect(enumValues(shape.cap)).toEqual(['nano', 'micro', 'small', 'mid', 'large', 'not_measured']);

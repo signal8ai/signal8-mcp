@@ -33,8 +33,8 @@
  * here. Do not add them.
  */
 
-import { z } from 'zod/v3';
-import { type McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { z } from 'zod/v4';
+import { type McpServer } from '@modelcontextprotocol/server';
 import { type Signal8ApiClient } from '../api-client.js';
 import { toolHandler } from './tool-handler.js';
 
@@ -263,11 +263,17 @@ export function registerScreenerTools(server: McpServer, client: Signal8ApiClien
         'effect on liquid large caps; minBaselineVolume / minSessionVolume exclude such rows. ' +
         'includeNoHistory=true surfaces high-volume tickers with no computable RVOL (e.g. first-session ' +
         'listings). meta reports asOfApplied / asOfIgnored / asOfIgnoredReason, so an unhonoured ' +
-        'time-of-day request is visible. Tickers with no screener value for a price / market-cap / float ' +
-        'filter (just renamed or listed) are not silently dropped: "meta.unscreened" reports their ' +
-        'count, filter families and tickers, and includeUnscreened=true returns them tagged ' +
-        '"unscreenedFilters"; that tag means the filter was not measured for the ticker, not that it is ' +
-        'out of range.',
+        'time-of-day request is visible. Price, market cap and float are POINT-IN-TIME for the scanned ' +
+        'date, never today\'s values (meta.valuesBasis = "point-in-time"): price is the close of the last ' +
+        'session BEFORE the date ("priceAsOf"), shares outstanding and float come from a dated share count ' +
+        'in the 7 days before the date, else a count reconstructed from SEC filings that were filed ' +
+        'before the date ("sharesAsOf" / "sharesSource", "floatAsOf" / "floatSource"), and market cap is ' +
+        'that close times that share count. A ticker with no such dated value has null there, meaning ' +
+        'not measured (never zero, never a current value): it is left out of results filtered on that ' +
+        'value and counted in "meta.notMeasured" (per filter) and "meta.unscreened" (count, filter ' +
+        'families, tickers); includeUnscreened=true returns those rows tagged "unscreenedFilters". ' +
+        'Paging and changing filters for a date reuse one cached scan. A very busy date can time out on ' +
+        'its first request: that returns HTTP 503 SCAN_TIMEOUT with a reason; retry after a minute.',
       inputSchema: z.object({
         date: z
           .string()
@@ -299,11 +305,11 @@ export function registerScreenerTools(server: McpServer, client: Signal8ApiClien
         minMarketCap: z
           .number()
           .optional()
-          .describe('Minimum market cap in USD (market_cap_computed = price × shares outstanding).'),
+          .describe('Minimum market cap in USD as of the scanned date (prior-session close × dated shares outstanding). Rows with no measured value are excluded and counted in meta.notMeasured.'),
         maxMarketCap: z
           .number()
           .optional()
-          .describe('Maximum market cap in USD (e.g. 500000000 for sub-$500M).'),
+          .describe('Maximum market cap in USD as of the scanned date (e.g. 500000000 for sub-$500M). Rows with no measured value are excluded and counted in meta.notMeasured.'),
         minBaselineVolume: z
           .number()
           .optional()
@@ -326,18 +332,17 @@ export function registerScreenerTools(server: McpServer, client: Signal8ApiClien
               'from ~26% to ~3%, yet a name with an 860-share baseline and 11.8M shares traded ' +
               'passes this and fails a baseline floor).',
           ),
-        minPrice: z.number().optional().describe('Minimum latest price in USD.'),
-        maxPrice: z.number().optional().describe('Maximum latest price in USD.'),
-        minFloat: z.number().optional().describe('Minimum public float (shares).'),
-        maxFloat: z.number().optional().describe('Maximum public float (shares).'),
+        minPrice: z.number().optional().describe('Minimum price in USD: the close of the last session before the scanned date.'),
+        maxPrice: z.number().optional().describe('Maximum price in USD: the close of the last session before the scanned date.'),
+        minFloat: z.number().optional().describe('Minimum public float (shares) as of the scanned date.'),
+        maxFloat: z.number().optional().describe('Maximum public float (shares) as of the scanned date.'),
         includeUnscreened: z
           .boolean()
           .optional()
           .describe(
             'Also return rows that could not be RATED against the price / market-cap / float ' +
-              'bounds above, because company_screener_data holds no value for them (typically ' +
-              'a symbol renamed or listed within the last day; the source is a vendor screener ' +
-              'that lags a rename by ~a day). Each such row carries "unscreenedFilters" naming ' +
+              'bounds above, because no dated value was measured for them for the scanned date ' +
+              '(no prior-session close, or no dated share count / float). Each such row carries "unscreenedFilters" naming ' +
               'the families that could not be applied, and the matching value field is null. ' +
               'That means not measured, neither "matched" nor "did not match". Default ' +
               'false, in which case those rows are excluded from "rows" but are still reported ' +

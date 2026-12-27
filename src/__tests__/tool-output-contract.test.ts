@@ -28,13 +28,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it, vi } from 'vitest';
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-expect-error -- SDK internal subpath, not in the package's public types
-import { toJsonSchemaCompat } from '@modelcontextprotocol/sdk/server/zod-json-schema-compat.js';
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-expect-error -- SDK internal subpath, not in the package's public types
-import { normalizeObjectSchema } from '@modelcontextprotocol/sdk/server/zod-compat.js';
-
+import { toolInputJsonSchema } from '../json-schema.js';
 import { registerAllTools } from '../tools/index.js';
 import { CapturingServer, createMockClient, type CapturedTool } from './helpers.js';
 
@@ -155,10 +149,7 @@ describe('tool description/schema vs recorded output', () => {
     });
 
     it('description and input schema match the snapshot', () => {
-      const inputSchema = toJsonSchemaCompat(normalizeObjectSchema(tool.config.inputSchema), {
-        strictUnions: true,
-        pipeStrategy: 'input',
-      }) as unknown;
+      const inputSchema = toolInputJsonSchema(tool.config.inputSchema) as unknown;
       expect({ description, inputSchema }).toMatchSnapshot();
     });
 

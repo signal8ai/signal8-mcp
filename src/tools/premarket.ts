@@ -14,9 +14,9 @@
  * without it `/premarket/scanner` 404s on the developer API.
  */
 
-import { z } from 'zod/v3';
+import { z } from 'zod/v4';
 import { companyIdSchema } from './company-identifier.js';
-import { type McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { type McpServer } from '@modelcontextprotocol/server';
 import { type Signal8ApiClient } from '../api-client.js';
 import { toolHandler } from './tool-handler.js';
 
@@ -136,7 +136,7 @@ export function registerPremarketTools(server: McpServer, client: Signal8ApiClie
         'overnight trading (21:00 to 04:00 ET) is not counted as pre-market volume.',
       inputSchema: z.object({
         ticker: companyIdSchema,
-      }).shape,
+      }),
       annotations: { readOnlyHint: true },
     },
     async ({ ticker }) =>

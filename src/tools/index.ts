@@ -17,6 +17,10 @@
  *     get_news, get_analyst_consensus, get_material_events, get_clinical_trials (lead +
  *     collaborator trials, tagged sponsorRole),
  *     search_clinical_trials (market-wide)
+ * - Short history (2026-12-27): get_short_interest_history, get_short_volume_history
+ * - Fails to deliver (2026-12-27): get_fails_to_deliver, get_fails_to_deliver_leaders
+ * - Crypto (2026-12-27): get_crypto_fear_greed
+ * - Commitments of Traders (2026-12-28): get_cot_positions, get_cot_markets
  * - Market (cross-ticker): get_quotes_batch, get_quotes_universe, get_index_snapshot,
  *     get_sector_etf_snapshot, get_top_movers, get_top_performers, get_trading_halts
  * - Trading Halts (feature-2260): get_trading_halts (active NASDAQ/NYSE/AMEX halts)
@@ -61,6 +65,9 @@
  *     without Signal8 Pro, decided by the backend route), get_offering_statistics
  *     (catalog-wide and per-firm medians for any key)
  * - Intraday: get_intraday_bars, get_volume_profile, get_accumulation_snapshot
+ * - Bulk data (2026-12-27): get_bulk_minute_bars (signed download URL, not the bars inline)
+ * - Crypto derivatives (2026-12-27): get_crypto_derivatives_snapshot, get_crypto_funding,
+ *     get_crypto_open_interest_history, get_crypto_perp_candles, get_stock_perp_snapshot, get_stock_perp_history
  * - Macro: get_eia_petroleum, get_commodity_alerts, get_macro_feed
  * - Donors (feature-199): get_politician_donors, get_politician_donor_summary,
  *     get_donor_aggregates, get_donor_trade_overlap
@@ -75,8 +82,8 @@
  *     key): search_learn_guides, get_learn_guide, define_term
  */
 
-import { z } from 'zod/v3';
-import { type McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { z } from 'zod/v4';
+import { type McpServer } from '@modelcontextprotocol/server';
 import { type Signal8ApiClient } from '../api-client.js';
 import { SIGNAL8_BRAND, scrubUnexposedToolReferences, type McpBrand } from '../brand.js';
 import { createProGate } from '../pro-gate.js';
@@ -87,6 +94,11 @@ import {
 } from './signal8-pro-catalog.js';
 import { registerCompanyTools } from './companies.js';
 import { registerCompanyDataTools } from './company-data.js';
+import { registerShortHistoryTools } from './short-history.js';
+import { registerFailsToDeliverTools } from './fails-to-deliver.js';
+import { registerCryptoFearGreedTools } from './crypto-fear-greed.js';
+import { registerMacroSeriesTools } from './macro-series.js';
+import { registerCotTools } from './cot.js';
 import { registerMarketTools } from './market.js';
 import { registerCalendarTools } from './calendar.js';
 // DISABLED: import { registerExtractionTools } from './extractions.js';
@@ -103,6 +115,8 @@ import { registerDilutionTools } from './dilution.js';
 import { registerUnderwriterTools } from './underwriters.js';
 import { registerTransactionsTools } from './transactions.js';
 import { registerIntradayTools } from './intraday.js';
+import { registerBulkBarsTools } from './bulk-bars.js';
+import { registerCryptoDerivativesTools } from './crypto-derivatives.js';
 // DISABLED: import { registerMacroTools } from './macro.js';
 import { registerInsiderPositionsTools } from './insider-positions.js';
 import { registerExecutiveTradesTools } from './executive-trades.js';
@@ -115,6 +129,7 @@ import { registerPremarketWatchlistTool } from './premarket-watchlist.js';
 import { registerSocialCalendarTools } from './social-calendar.js';
 import { registerLearnTools } from './learn.js';
 import { registerStreamTools } from './streams.js';
+import { registerListingTools } from './listings.js';
 import { endTrialToolsEnabled, registerBillingTools } from './billing.js';
 import { registerCryptoPaymentTools } from './crypto-payment.js';
 import { octoToolsEnabled, registerOctoTools } from './octo.js';
@@ -311,6 +326,11 @@ export function registerAllTools(
 
   registerCompanyTools(server, client);       // search_companies, get_company_bundle, get_company_profile
   registerCompanyDataTools(server, client);   // Phase 2: 14 company data tools (incl. get_ipo_lockup)
+  registerShortHistoryTools(server, client);  // get_short_interest_history, get_short_volume_history (2026-12-27, api_short_history)
+  registerFailsToDeliverTools(server, client); // get_fails_to_deliver, get_fails_to_deliver_leaders (2026-12-27, api_fails_to_deliver)
+  registerCryptoFearGreedTools(server, client); // get_crypto_fear_greed (2026-12-27, api_crypto_fear_greed)
+  registerMacroSeriesTools(server, client);   // list_macro_series, get_macro_series (2026-12-28, api_macro_series)
+  registerCotTools(server, client);           // get_cot_positions, get_cot_markets (2026-12-28, api_cot)
   registerMarketTools(server, client);        // cross-ticker market tools: get_top_movers, get_market_breadth, get_market_regime_history, get_trading_halts (batch/snapshot/top-performers block-commented behind rights review)
   registerCalendarTools(server, client);      // 6 calendar / material-filing tools (incl. get_catalyst_calendar)
   // DISABLED: AI extractions feature deprecated — get_extractions, get_filing_extractions, get_extraction_dashboard, get_extraction_by_type
@@ -328,6 +348,8 @@ export function registerAllTools(
   registerUnderwriterTools(server, client);  // get_underwriter_stats (2026-11-17): firm stats free, deal list + pipeline rows Signal8 Pro (route-enforced)
   registerTransactionsTools(server, client);  // get_stock_offerings, get_offering_statistics (2026-12-01): transactions catalog; delayed preview without Pro (route-enforced), aggregates for every key
   registerIntradayTools(server, client);    // 3 intraday analysis tools (bars, volume profile, accumulation)
+  registerBulkBarsTools(server, client);    // get_bulk_minute_bars (2026-12-27): signed download link for many symbols of bars; backend kill switch api_bulk_bars (default ON)
+  registerCryptoDerivativesTools(server, client); // 6 crypto / 24/7 perp tools (2026-12-27); backend toggle api_crypto_derivatives (fail-closed)
   // DISABLED: macro feeds are dormant upstream (ai-api serves no eia-petroleum/commodity-price items) — get_eia_petroleum, get_commodity_alerts, get_macro_feed
   // registerMacroTools(server, client);
   registerInsiderPositionsTools(server, client); // 2 insider-position tools (by CIK + by ticker)
@@ -341,6 +363,7 @@ export function registerAllTools(
   registerSocialCalendarTools(server, client);   // 6 social-calendar / reverse-split tools: get_upcoming_reverse_splits, get_recent_uplistings, get_reverse_split_lifecycle, get_reverse_splits_list, get_ended_reverse_splits, get_reverse_split_authority
   registerLearnTools(server, client);            // 3 Academy tools (keyless): search_learn_guides, get_learn_guide, define_term
   registerCryptoPaymentTools(server, client);  // create_pro_crypto_payment (NOT read-only), get_crypto_payment_status (2026-12-26): pay for Signal8 Pro in crypto; backend toggle crypto_payments
+  registerListingTools(server, client);          // get_listing_universe, get_listing_status (2026-12-27): point-in-time universe incl. delisted/renamed; backend toggle listing_universe_api
   registerStreamTools(server, client);           // get_stream_events (2026-11-28): poll the real-time WebSocket's 24 h log (filings, press releases, analyses)
   if (brand.id === 'signal8') registerTradeDraftTools(server, client); // draft_order (NOT read-only, never places; 2026-12-26): a brokerage order DRAFT + Signal8 confirm link; backend toggle mcp_trade_drafts
   // end_trial_preview + end_trial_confirm (2026-12-26): dark unless

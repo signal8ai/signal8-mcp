@@ -15,6 +15,9 @@
  * requires a valid Bearer token.
  */
 export const UNAUTH_DISCOVERY_METHODS = new Set<string>([
+  // 2026-07-28 (modern) clients probe with this before anything else; it
+  // returns supported versions, capabilities and server identity only.
+  'server/discover',
   'initialize',
   'notifications/initialized',
   'tools/list',
@@ -65,9 +68,16 @@ export function requiresUpfrontAuth(userAgent: unknown, body: unknown): boolean 
   if (typeof userAgent === 'string' && userAgent.toLowerCase().startsWith('grok-')) return true;
   const msgs = Array.isArray(body) ? body : [body];
   return msgs.some((m) => {
-    const msg = m as { method?: unknown; params?: { clientInfo?: { name?: unknown } } } | null;
-    if (msg?.method !== 'initialize') return false;
-    const name = msg.params?.clientInfo?.name;
+    const msg = m as {
+      method?: unknown;
+      params?: { clientInfo?: { name?: unknown }; _meta?: Record<string, unknown> };
+    } | null;
+    // Legacy: the name rides on `initialize`. Modern (2026-07-28): on every
+    // request's `_meta`, so a modern Grok probe (`server/discover`) is caught too.
+    const name =
+      msg?.method === 'initialize'
+        ? msg.params?.clientInfo?.name
+        : (msg?.params?._meta?.['io.modelcontextprotocol/clientInfo'] as { name?: unknown } | undefined)?.name;
     if (typeof name !== 'string') return false;
     const n = name.toLowerCase();
     return n === 'connectors-manager' || n.startsWith('grok-');

@@ -1,7 +1,5 @@
 # Signal8 MCP server (@signal8ai/mcp)
 
-MCP server for SEC filings, insider trading (Form 4) and congressional (STOCK Act) trades data, for Claude, ChatGPT and Cursor.
-
 [![npm](https://img.shields.io/npm/v/@signal8ai/mcp?label=npm)](https://www.npmjs.com/package/@signal8ai/mcp)
 [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-ai.signal8%2Fmcp-blue)](https://registry.modelcontextprotocol.io/v0/servers/ai.signal8%2Fmcp/versions)
 [![mcp.so](https://img.shields.io/badge/mcp.so-Signal8-6f42c1)](https://mcp.so/servers/signal8)
@@ -11,23 +9,12 @@ MCP server for SEC filings, insider trading (Form 4) and congressional (STOCK Ac
 
 Signal8 MCP server for SEC EDGAR filings, Form 4 insider trades, 13F institutional
 holdings, congressional STOCK Act trades and dilution data. It gives Claude,
-Cursor and any other Model Context Protocol client 142 tools (139 of them read-only; `ask_octo` asks Octo a metered research question; `create_pro_crypto_payment` creates a crypto payment for Signal8 Pro; `draft_order` drafts a brokerage order the user places on Signal8, and never places one itself) over the
+Cursor and any other Model Context Protocol client 160 tools (157 of them read-only; `ask_octo` asks Octo a metered research question; `create_pro_crypto_payment` creates a crypto payment for Signal8 Pro; `draft_order` drafts a brokerage order the user places on Signal8, and never places one itself) over the
 [Signal8](https://signal8.ai) API.
 
 - **Hosted:** `https://mcp.signal8.ai/mcp` (Streamable HTTP, API key or OAuth sign-in)
 - **Local:** `npx -y @signal8ai/mcp` (stdio)
 - **Registry name:** `ai.signal8/mcp` in the official MCP Registry
-
-## New in 0.27.0
-
-- **Ask Octo** (`ask_octo`, `get_octo_answer`): ask Signal8's AI research analyst a question in plain
-  English and get a written answer with numbered sources. Uses the same Octo allowance as the Signal8 app
-  (free account: 1 question a day). Long answers come back as `status: "running"` with a `threadId` to poll.
-- **Brokerage order drafts** (`draft_order`): prepares a US stock order for your own brokerage connected to
-  Signal8 and returns a confirm link. The tool never places an order. You open the link on Signal8, check
-  the order and press Place. Drafts work once and expire after 15 minutes. Needs Signal8 Pro.
-- **Per-client tool sets** on the hosted server: ChatGPT, Claude, Gemini, Perplexity and Grok get a reduced
-  set; see [Tools by AI app](#tools-by-ai-app) below.
 
 ## New: ask Octo, Signal8's AI research analyst
 
@@ -79,7 +66,7 @@ says how many free calls are left today. The local server needs an API key, so t
 hosted server only.
 
 **What needs Signal8 Pro:** every other tool, and more than 10 calls a day. API and MCP access are included
-with Signal8 Pro: 120 requests per minute, 10,000 requests
+with Signal8 Pro ($29.50/mo or $294/yr): 120 requests per minute, 10,000 requests
 per day, up to 3 API keys, no per-call charges. Upgrade at
 [signal8.ai/pro](https://signal8.ai/pro) and create a key at
 [signal8.ai/developer/api-keys](https://signal8.ai/developer/api-keys). Without a
@@ -170,28 +157,6 @@ Local:
 }
 ```
 
-### Cline
-
-Open Cline's MCP Servers panel, choose Configure MCP Servers, and add this to
-`cline_mcp_settings.json` (Cline CLI: `~/.cline/data/settings/cline_mcp_settings.json`):
-
-```json
-{
-  "mcpServers": {
-    "signal8": {
-      "command": "npx",
-      "args": ["-y", "@signal8ai/mcp"],
-      "env": {
-        "SIGNAL8_API_KEY": "sk_live_your_key_here"
-      }
-    }
-  }
-}
-```
-
-Leave out the `env` block to use only the Academy tools. Step-by-step notes for
-agents are in [llms-install.md](llms-install.md).
-
 ### Any other MCP client
 
 ```bash
@@ -201,7 +166,7 @@ SIGNAL8_API_KEY=sk_live_your_key_here npx -y @signal8ai/mcp
 or point a Streamable HTTP client at `https://mcp.signal8.ai/mcp` with
 `Authorization: Bearer sk_live_...`.
 
-## Tools (142)
+## Tools (160)
 
 This table lists every tool the server registers, generated from the live
 registry (`npm run mcp:catalog` at the repo root). Each tool's full input
@@ -227,25 +192,41 @@ with the app; free accounts get 1 question a day).
 | `get_executives` | Key executives and officers with title and pay. | Pro |
 | `search_companies` | Search for companies by name or ticker. | Pro, or free tier (hosted) |
 
-### Market data (15)
+### Market data (31)
 
 | Tool | What it returns | Access |
 |---|---|---|
 | `get_accumulation_snapshot` | Intraday accumulation/distribution metrics. | Pro |
 | `get_borrow_history` | Daily borrow fee, rebate and shares available from one broker's shortable-stock file, with each value's as-of time. Not on the lendable list is never shown as zero. | Pro |
+| `get_bulk_minute_bars` | Download link for many symbols of 1m, 5m or daily bars in one gzipped CSV or NDJSON file, with a size estimate. | Pro |
+| `get_cot_markets` | Find Commitments of Traders markets and contract codes; common names for index, rate, currency, metal, energy and crypto futures. | Pro |
+| `get_cot_positions` | Weekly CFTC Commitments of Traders futures positioning by trader category, with net and week-over-week change. | Pro |
+| `get_crypto_derivatives_snapshot` | Live or as-of crypto and 24/7 perp snapshot: mark, oracle price, open interest, volume and funding. | Pro |
+| `get_crypto_fear_greed` | Daily crypto Fear & Greed index (0-100), with the attribution its source requires. | Pro |
+| `get_crypto_funding` | Hourly perp funding rates with annualized percent and missing-hour gaps. | Pro |
+| `get_crypto_open_interest_history` | Perp open interest per minute, hour or day; unseen buckets are not measured. | Pro |
+| `get_crypto_perp_candles` | OHLCV candles of a perp market from stored 1-minute candles. | Pro |
+| `get_fails_to_deliver` | SEC fails-to-deliver per settlement date for one company: shares, price, value. | Pro |
+| `get_fails_to_deliver_leaders` | Market-wide ranking of SEC fails to deliver over a settlement-date window. | Pro |
 | `get_float` | Float and share-structure data, shares outstanding. | Pro, or free tier (hosted) |
 | `get_float_history` | Point-in-time float per trade date, with source. | Pro |
 | `get_historical_prices` | Historical OHLCV candles (daily/weekly/monthly). | Pro |
 | `get_intraday_bars` | Intraday candles at 1/5/15/30/60-minute resolution. | Pro |
+| `get_macro_series` | One macro series by id or alias ("10y yield", "cpi"), with release dates and as-of (point-in-time) reads. | Pro |
 | `get_market_breadth` | Advance/decline counts and breadth ratio. | Pro |
 | `get_market_metrics` | Volume averages, volatility, and trend for a company. | Pro |
 | `get_market_regime_history` | Daily market regime score history (small-cap and risk-on/off), each day marked live or backfill. | Pro |
 | `get_quote` | Current quote (price, volume, change) for one company. | Pro, or free tier (hosted) |
 | `get_short_interest` | Short volume, short ratio, and days to cover. | Pro, or free tier (hosted) |
+| `get_short_interest_history` | Every twice-monthly short interest settlement, as published and on today's share basis. | Pro |
+| `get_short_volume_history` | Daily off-exchange short sale volume per trading day. Trade volume, not short interest. | Pro |
+| `get_stock_perp_history` | Candles, funding or open interest of a US stock's 24/7 perp. | Pro |
+| `get_stock_perp_snapshot` | A US stock's 24/7 perp price on a decentralized exchange. A derivative, not the exchange price. | Pro |
 | `get_stock_price_change` | Percent price change across multiple timeframes. | Pro |
 | `get_top_movers` | Top gainers, losers, or most-active by volume. | Pro, or free tier (hosted) |
 | `get_trading_halts` | Currently-active NASDAQ/NYSE/AMEX trading halts. | Pro |
 | `get_volume_profile` | Volume distribution across price levels for a day. | Pro |
+| `list_macro_series` | Catalogue of stored US government macro series: Treasury yields, Fed funds, CPI, PCE, jobs, GDP, M2, Fed balance sheet, dollar. | Pro |
 
 ### Financials & earnings (6)
 
@@ -360,7 +341,7 @@ with the app; free accounts get 1 question a day).
 | `get_stock_offerings` | Offerings across companies with discount and returns after the deal; delayed preview without Pro. | Pro |
 | `get_underwriter_stats` | Underwriter and placement-agent deal stats; deal list and pipeline rows Pro. | Pro |
 
-### Compliance & listing (12)
+### Compliance & listing (14)
 
 | Tool | What it returns | Access |
 |---|---|---|
@@ -371,6 +352,8 @@ with the app; free accounts get 1 question a day).
 | `get_domicile_moves` | Market-wide log of companies whose own filings state a proposed, approved or completed domicile move to any jurisdiction, US states included, filterable by destination, origin and stage. | Pro |
 | `get_listing_events` | Listing event history for one company or market-wide: deficiency notices, delisting determinations, hearings, Panel decisions, suspensions, regained compliance and Form 25 removals, each with its source filing. | Pro |
 | `get_listing_notices` | A company's deficiency and delisting notices from SEC filings, with Staff Delisting Determination hearing facts. | Pro |
+| `get_listing_status` | Whether a symbol is listed, renamed, delisted or unknown, for a date or its latest listing. | Pro |
+| `get_listing_universe` | Every symbol that traded on a date since 2003, including ones since delisted or renamed, with what became of each. | Pro |
 | `get_offshore_domicile_moves` | Companies whose own filings state a proposed, approved or completed move of their domicile into an offshore jurisdiction, with the evidence and whether a reverse split is on record. | Pro |
 | `get_pending_suspension_list` | Nasdaq's pending suspension and delisting list as last read, with recent changes. | Pro |
 | `get_recently_delisted` | Securities removed or suspended from US exchanges in the last 30/60/90 days, reason on record. | Pro |
@@ -471,21 +454,6 @@ and none that place, cancel or change orders.
 If the account has no brokerage connected with trading permission, or trading is not available for it, the
 response is `drafted: false` with the reason and `connectUrl`. The tool answers `FEATURE_DISABLED` while the
 feature is switched off on the server.
-
-## Tools by AI app
-
-The hosted server (`https://mcp.signal8.ai/mcp`) recognises the AI app that connects and offers each one the
-tools its directory or platform rules allow. A tool left out is neither listed nor callable for that app.
-
-| AI app | Tools offered |
-|---|---|
-| Claude Code, Cursor, Codex, Cline, the local `npx` server and other clients | Every tool in the tables above |
-| Claude (claude.ai, Claude Desktop, Claude mobile) | Every tool except the crypto payment tools; keeps `ask_octo`, `get_octo_answer` and `draft_order` |
-| ChatGPT, Gemini, Perplexity and Grok | Every tool except the crypto payment tools and `draft_order` |
-
-In Claude, ChatGPT, Gemini, Perplexity and Grok, answers carry no prices, upgrade prompts, trial offers or
-checkout links. A tool that needs a plan the account does not have answers only: "This needs a Signal8 plan
-that includes it. Plans: https://signal8.ai/pro".
 
 ## How it compares
 

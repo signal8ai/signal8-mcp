@@ -35,8 +35,8 @@
  * schema (provider-names rule).
  */
 
-import { z } from 'zod/v3';
-import { type McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { z } from 'zod/v4';
+import { type McpServer } from '@modelcontextprotocol/server';
 import { Signal8ApiError, type Signal8ApiClient } from '../api-client.js';
 import { scrubProviderNames } from '../provider-sanitizer.js';
 import { type McpToolResult } from './tool-handler.js';

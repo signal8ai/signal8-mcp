@@ -11,8 +11,8 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { Client } from '@modelcontextprotocol/client';
+import { InMemoryTransport } from '@modelcontextprotocol/server';
 
 import { Signal8ApiClient } from '../api-client.js';
 import { DILUTIONSCAN_BRAND, SIGNAL8_BRAND, type McpBrand } from '../brand.js';
@@ -27,6 +27,7 @@ import {
   classifyUserAgent,
   detectClient,
   detectClientFromRequest,
+  initializeClientName,
   instructionsFor,
   neutralizeMessage,
   neutralizeToolResult,
@@ -63,6 +64,15 @@ describe('detection', () => {
     expect(classifyClientInfoName('claude-code')).toBe('other');
     expect(classifyClientInfoName('cursor-vscode')).toBe('other');
     expect(classifyClientInfoName(undefined)).toBe('other');
+  });
+
+  it('client name: legacy initialize clientInfo and the modern (2026-07-28) _meta clientInfo', () => {
+    expect(initializeClientName({ method: 'initialize', params: { clientInfo: { name: 'openai-mcp' } } })).toBe('openai-mcp');
+    const modern = { method: 'tools/list', params: { _meta: { 'io.modelcontextprotocol/clientInfo': { name: 'claude-ai', version: '1' } } } };
+    expect(initializeClientName(modern)).toBe('claude-ai');
+    expect(initializeClientName([{ method: 'ping' }, modern])).toBe('claude-ai');
+    expect(initializeClientName({ method: 'tools/list', params: {} })).toBeNull();
+    expect(detectClientFromRequest({}, modern, '')).toBe('claude');
   });
 
   it('User-Agent: openai-mcp/1.0.0 is ChatGPT, Claude-User is Claude, claude-cli is other', () => {

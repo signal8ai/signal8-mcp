@@ -34,12 +34,15 @@
  * "tool not found"), and whether results get the neutral plan wording
  * ({@link neutralizeToolResult}).
  *
- * HOW A CLIENT IS RECOGNISED. The HTTP transport is stateless, so clientInfo
- * (sent only on `initialize`) is not available on a later tools/list or
- * tools/call. Three signals are read on every request and the STRICTEST family
- * wins ({@link STRICTNESS}), because a spoofed signal can only REMOVE tools:
- *   1. `initialize` params.clientInfo.name (ChatGPT `openai-mcp`, claude.ai
- *      `claude-ai`), when the request is an initialize.
+ * HOW A CLIENT IS RECOGNISED. The HTTP transport is stateless, so a legacy
+ * client's clientInfo (sent only on `initialize`) is not available on a later
+ * tools/list or tools/call. Three signals are read on every request and the
+ * STRICTEST family wins ({@link STRICTNESS}), because a spoofed signal can only
+ * REMOVE tools:
+ *   1. The client's self-reported name (ChatGPT `openai-mcp`, claude.ai
+ *      `claude-ai`): `initialize` params.clientInfo.name on a legacy initialize,
+ *      or, for a 2026-07-28 (modern) client, the
+ *      `_meta["io.modelcontextprotocol/clientInfo"]` EVERY request carries.
  *   2. The User-Agent (ChatGPT `openai-mcp/1.0.0`, claude.ai `Claude-User`).
  *   3. For an OAuth access token (`mcp_at_<jwt>`), the client it was issued to:
  *      the backend embeds the DCR client_name (`cn`) and redirect hosts (`crh`)
@@ -249,12 +252,27 @@ export function oauthClientClaims(bearer: unknown): { name: string | null; redir
   }
 }
 
-/** The clientInfo name of an `initialize` message in a single or batch body. */
+/** The per-request `_meta` key a 2026-07-28 (modern) client names itself under. */
+export const MODERN_CLIENT_INFO_META_KEY = 'io.modelcontextprotocol/clientInfo';
+
+/**
+ * The client's self-reported name in a single or batch body: a legacy
+ * `initialize` message's `params.clientInfo.name`, or, for a modern
+ * (2026-07-28) client that never sends `initialize`, the
+ * `params._meta["io.modelcontextprotocol/clientInfo"].name` every one of its
+ * requests carries. Without the second branch every modern ChatGPT / Claude
+ * request would classify from User-Agent and OAuth claims alone.
+ */
 export function initializeClientName(body: unknown): string | null {
   const msgs = Array.isArray(body) ? body : [body];
   for (const m of msgs) {
-    const msg = m as { method?: unknown; params?: { clientInfo?: { name?: unknown } } } | null;
+    const msg = m as {
+      method?: unknown;
+      params?: { clientInfo?: { name?: unknown }; _meta?: Record<string, unknown> };
+    } | null;
     if (msg?.method === 'initialize' && typeof msg.params?.clientInfo?.name === 'string') return msg.params.clientInfo.name;
+    const modern = msg?.params?._meta?.[MODERN_CLIENT_INFO_META_KEY] as { name?: unknown } | undefined;
+    if (typeof modern?.name === 'string') return modern.name;
   }
   return null;
 }

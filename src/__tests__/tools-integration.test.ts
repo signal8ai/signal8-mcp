@@ -6,12 +6,7 @@
  */
 
 import { describe, it, expect, beforeAll, vi } from 'vitest';
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-expect-error -- SDK internal subpath, not in the package's public types
-import { toJsonSchemaCompat } from '@modelcontextprotocol/sdk/server/zod-json-schema-compat.js';
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-expect-error -- SDK internal subpath, not in the package's public types
-import { normalizeObjectSchema } from '@modelcontextprotocol/sdk/server/zod-compat.js';
+import { toolInputJsonSchema } from '../json-schema.js';
 import { registerAllTools } from '../tools/index.js';
 import { registerAllResources } from '../resources/index.js';
 import { registerAllPrompts } from '../prompts/index.js';
@@ -42,6 +37,8 @@ const EXPECTED_TOOLS = [
   'get_clinical_trials',
   'get_company_profile',
   'get_compliance',
+  'get_cot_markets',
+  'get_cot_positions',
   'get_crypto_payment_status',
   'get_delisting_determinations',
   'get_dilution_coverage',
@@ -90,12 +87,20 @@ const EXPECTED_TOOLS = [
   'get_institutions',
   'get_institutions_leaderboards',
   'get_intraday_bars',
+  'get_bulk_minute_bars',
+  'get_crypto_derivatives_snapshot',
+  'get_crypto_funding',
+  'get_crypto_open_interest_history',
+  'get_crypto_perp_candles',
+  'get_stock_perp_snapshot',
+  'get_stock_perp_history',
   'get_ipo_lockup',
   'get_learn_guide',
   'get_legislative_calendar',
   'get_listing_events',
   'get_listing_notices',
   'get_live_rvol',
+  'get_macro_series',
   'get_market_breadth',
   'get_market_metrics',
   'get_market_news',
@@ -143,9 +148,16 @@ const EXPECTED_TOOLS = [
   'get_rvol_history',
   'get_senate_trades_by_ticker',
   'get_short_interest',
+  'get_short_interest_history',
+  'get_short_volume_history',
+  'get_fails_to_deliver',
+  'get_fails_to_deliver_leaders',
+  'get_crypto_fear_greed',
   'get_split_history',
   'get_split_performance',
   'get_ssr_list',
+  'get_listing_universe',
+  'get_listing_status',
   'get_stock_offerings',
   'get_stock_price_change',
   'get_stream_events',
@@ -154,6 +166,7 @@ const EXPECTED_TOOLS = [
   'get_underwriter_stats',
   'get_upcoming_reverse_splits',
   'get_volume_profile',
+  'list_macro_series',
   'lookup_accession_number',
   'screen_companies',
   'screen_listing_risk',
@@ -206,11 +219,16 @@ beforeAll(() => {
 /* ── Tool registration ────────────────────────────────────────────── */
 
 describe('tool registration', () => {
-  it('registers exactly 142 tools', () => {
+  it('registers exactly 160 tools', () => {
     // 135 + create_pro_crypto_payment + get_crypto_payment_status (2026-12-26)
     // + draft_order (2026-12-26) + ask_octo + get_octo_answer (2026-12-26)
-    // + get_financing_restrictions + get_expiring_restrictions (2026-12-26).
-    expect(server.tools).toHaveLength(142);
+    // + get_financing_restrictions + get_expiring_restrictions (2026-12-26)
+    // + get_short_interest_history + get_short_volume_history
+    // + get_listing_universe + get_listing_status + get_bulk_minute_bars (2026-12-27).
+    // + get_fails_to_deliver, get_fails_to_deliver_leaders, get_crypto_fear_greed,
+    // list_macro_series, get_macro_series, get_cot_positions, get_cot_markets and 6 crypto
+    // derivatives / stock perp tools (2026-12-28).
+    expect(server.tools).toHaveLength(160);
   });
 
   it.each(EXPECTED_TOOLS)('registers tool: %s', (name) => {
@@ -260,6 +278,15 @@ describe('tool registration', () => {
     expect(missing).toEqual([]);
   });
 
+  // The v2 SDK still accepts a raw zod shape but deprecates it, and the
+  // catalog generator / json-schema.ts need a real schema object.
+  it('every inputSchema is a schema object, not a raw shape', () => {
+    const raw = server.tools
+      .filter((t) => !(t.config.inputSchema as { '~standard'?: { jsonSchema?: unknown } })?.['~standard']?.jsonSchema)
+      .map((t) => t.name);
+    expect(raw).toEqual([]);
+  });
+
   it('all tool names use snake_case', () => {
     const nonSnake = server.tools
       .map((t) => t.name)
@@ -272,28 +299,25 @@ describe('tool registration', () => {
 
 describe('schema richness', () => {
   // Gap 1 — param descriptions must reach the emitted JSON Schema.
-  // Root cause of the prod bug: zod v4 stores .describe() in a per-instance
-  // global registry, so descriptions vanished when the SDK converted schemas
-  // with a different zod copy. zod v3 stores them on `_def` (structural), which
-  // is instance-independent. These two tests guard a .describe() removal AND a
-  // regression back to `import { z } from 'zod/v4'` (which makes _def.description
-  // undefined). NOTE: the cross-instance prod condition itself is proven only by
-  // the post-deploy curl against mcp.signal8.ai, not here (local = single zod).
-  it('Gap 1: param descriptions are structural (_def.description set)', () => {
+  // History: under the v1 SDK, zod v4 `.describe()` text vanished on prod
+  // because the SDK converted schemas with a DIFFERENT zod copy (descriptions
+  // live in a per-instance registry), so the tools sat on zod/v3. The v2 SDK
+  // converts each schema through its OWN `~standard.jsonSchema` (zod >= 4.2),
+  // so descriptions survive any copy split. These tests guard a .describe()
+  // removal and a zod below 4.2 (no `~standard.jsonSchema` → helper throws).
+  // The cross-instance condition itself is covered by the dual-era HTTP test
+  // only when the SDK's zod is a separate copy; the post-deploy curl is the proof.
+  it('Gap 1: param descriptions are set on the zod 4 schema', () => {
     const tool = toolMap.get('search_companies')!;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const shape = (tool.config.inputSchema as any).shape;
-    expect(shape.query?._def?.description).toMatch(/Search query/);
+    expect(shape.query?.description).toMatch(/Search query/);
   });
 
   it('Gap 1: param descriptions are emitted into the JSON Schema', () => {
     const tool = toolMap.get('search_companies')!;
-    const obj = normalizeObjectSchema(tool.config.inputSchema);
-    const json = toJsonSchemaCompat(obj, {
-      strictUnions: true,
-      pipeStrategy: 'input',
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    }) as any;
+    const obj = tool.config.inputSchema;
+    const json = toolInputJsonSchema(obj) as any;
     expect(json.properties.query.description).toMatch(/Search query/);
   });
 
@@ -305,11 +329,11 @@ describe('schema richness', () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const shape = (tool.config.inputSchema as any).shape;
     expect(shape.includeNoHistory).toBeDefined();
-    expect(shape.includeNoHistory?._def?.description).toMatch(/no-history/);
+    expect(shape.includeNoHistory?.description).toMatch(/no-history/);
 
-    const obj = normalizeObjectSchema(tool.config.inputSchema);
+    const obj = tool.config.inputSchema;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const json = toJsonSchemaCompat(obj, { strictUnions: true, pipeStrategy: 'input' }) as any;
+    const json = toolInputJsonSchema(obj) as any;
     expect(json.properties.includeNoHistory.type).toBe('boolean');
     expect(json.properties.includeNoHistory.description).toMatch(/no-cutoff-history/);
     // It must stay OPTIONAL — a required flag would break every existing caller.
@@ -331,9 +355,9 @@ describe('schema richness', () => {
     ]);
   });
 
-  // The configurable RVOL baseline window. `zod/v3` is load-bearing on BOTH
-  // tools: under zod v4 `.describe()` is silently dropped from the emitted JSON
-  // schema and the parameter reaches the model undocumented.
+  // The configurable RVOL baseline window: its `.describe()` text must reach
+  // the emitted JSON schema on BOTH tools, or the parameter reaches the model
+  // undocumented.
   it.each(['get_rvol_history', 'get_premarket_scan_history'])(
     '%s exposes an OPTIONAL, clamped, DESCRIBED baselineDays',
     (toolName) => {
@@ -342,11 +366,11 @@ describe('schema richness', () => {
       const shape = (tool.config.inputSchema as any).shape;
       expect(shape).toHaveProperty('baselineDays');
 
-      const obj = normalizeObjectSchema(tool.config.inputSchema);
+      const obj = tool.config.inputSchema;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const json = toJsonSchemaCompat(obj, { strictUnions: true, pipeStrategy: 'input' }) as any;
+      const json = toolInputJsonSchema(obj) as any;
       const prop = json.properties.baselineDays as Record<string, unknown>;
-      // Descriptions survive (the zod/v3 gotcha) …
+      // Descriptions survive …
       expect(String(prop.description)).toMatch(/baseline/i);
       expect(String(prop.description)).toMatch(/90/);
       // … and the documented bounds match the backend clamp.
