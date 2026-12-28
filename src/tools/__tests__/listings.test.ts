@@ -52,7 +52,7 @@ describe('get_listing_universe', () => {
 
   it('the description says what a backtester must know', () => {
     const d = tool('get_listing_universe').config.description as string;
-    expect(d).toMatch(/INCLUDING ones since delisted/);
+    expect(d).toMatch(/including ones since delisted/);
     expect(d).toMatch(/reused/);
     expect(d).toMatch(/not a claim the company failed/);
     expect(d).toMatch(/null means not measured/);

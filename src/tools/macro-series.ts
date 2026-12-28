@@ -29,8 +29,8 @@ export function registerMacroSeriesTools(server: McpServer, client: Signal8ApiCl
         'balance sheet, reverse repos, the Treasury General Account and the broad trade-weighted dollar index ' +
         '(Federal Reserve Board). Each entry has id, title, units, frequency (daily, weekly, monthly, quarterly), ' +
         'source (the issuing agency), release, aliases and derivedFrom for computed series. search matches id, ' +
-        'title, alias, agency or release (every word must match); omit it to list all. Pass an id or alias to ' +
-        'get_macro_series. HTTP 503 FEATURE_DISABLED means the endpoint is switched off.',
+        'title, alias, agency or release (every word must match); omit it to list all. The id or any alias names the ' +
+        'series when requesting its observations. HTTP 503 FEATURE_DISABLED means the endpoint is switched off.',
       inputSchema: z.object({
         search: z.string().max(100).optional().describe('Words to match, e.g. "treasury", "inflation", "bls". Omit to list every series.'),
       }),
@@ -44,7 +44,7 @@ export function registerMacroSeriesTools(server: McpServer, client: Signal8ApiCl
     {
       title: 'Get Macro Series',
       description:
-        'Observations of one US government macro series, oldest first. "series" is an id from list_macro_series ' +
+        'Observations of one US government macro series, oldest first. "series" is an id from the macro series catalogue ' +
         '(DGS10, CPIAUCSL, UNRATE ...) or an alias such as "10y yield", "2y yield", "yield curve", "cpi", ' +
         '"core pce", "fed funds", "unemployment", "payrolls", "initial claims", "gdp", "m2", "fed balance sheet", ' +
         '"tga", "dollar index". Each observation has date, value and realtimeStart: the first day that value was ' +

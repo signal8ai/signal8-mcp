@@ -59,6 +59,13 @@ describe('get_financing_restrictions', () => {
     expect(d).not.toMatch(PROVIDERS);
     expect(d).not.toMatch(/\u2014/);
   });
+
+  it('says up front that it returns registration rights, in the title and the first sentence (2026-12-28)', () => {
+    const { tool } = setup('get_financing_restrictions');
+    expect(String(tool.config.title)).toMatch(/Registration Rights/);
+    const first = String(tool.config.description ?? '').split('. ')[0];
+    expect(first).toMatch(/resale registration rights/);
+  });
 });
 
 describe('get_expiring_restrictions', () => {
@@ -83,6 +90,16 @@ describe('get_expiring_restrictions', () => {
     expect(shape.safeParse({ kind: 'none' }).success).toBe(false);
   });
 
+  it('the description says it is for bank and fund firms only, with the bank_fund denial (2026-12-28)', () => {
+    const { tool } = setup('get_expiring_restrictions');
+    const d = String(tool.config.description ?? '');
+    expect(d).toMatch(/Available to bank and fund firms and on Signal8 Enterprise/);
+    expect(d).toMatch(/`upgradeUrl`/);
+    expect(d).toMatch(/`requiredPlan: "bank_fund"`/);
+    expect(d).toMatch(/`requiredTier: "pro"`/);
+    expect(d).not.toMatch(/\u2014/);
+  });
+
   it('the description states the not-measured coverage rule and names no provider', () => {
     const { tool } = setup('get_expiring_restrictions');
     const d = String(tool.config.description ?? '');
@@ -90,5 +107,26 @@ describe('get_expiring_restrictions', () => {
     expect(d).toMatch(/not "nothing expiring"/);
     expect(d).toMatch(/computed in code from an event anchor/);
     expect(d).not.toMatch(PROVIDERS);
+  });
+});
+
+describe('get_financing_offering_history (2026-12-28)', () => {
+  it('calls the per-issuer offering-history route', async () => {
+    const { tool, get } = setup('get_financing_offering_history');
+    await tool.handler({ ticker: 'ABCD' });
+    expect(get).toHaveBeenCalledWith('/dilution/ABCD/offering-history');
+  });
+
+  it('the description states that null is not measured, never 0 or none, and names no provider', () => {
+    const { tool } = setup('get_financing_offering_history');
+    const d = String(tool.config.description ?? '');
+    expect(d).toMatch(/Null means not measured/);
+    expect(d).toMatch(/never 0 and never "none"/);
+    expect(d).toMatch(/`notMeasured`/);
+    expect(d).toMatch(/always null \(not measured\)/);
+    expect(d).toMatch(/"not_extracted" means no offering of this company has been read yet, not that it has never raised money/);
+    expect(d).toMatch(/Signal8 Pro/);
+    expect(d).not.toMatch(PROVIDERS);
+    expect(d).not.toMatch(/\u2014/);
   });
 });

@@ -14,6 +14,8 @@
  * - get_financing_restrictions: one issuer's deal terms (ROFR + tail, standstill / VRT ban /
  *                             lock-up, participation, registration rights), 2026-12-26
  * - get_expiring_restrictions: live deal terms across issuers ending within N days, 2026-12-26
+ *                             (bank / fund firms only since 2026-12-28)
+ * - get_financing_offering_history: one issuer's consolidated past offerings, 2026-12-28
  *
  * THE DESCRIPTIONS BELOW ARE THE ENTIRE PER-TOOL CONTRACT AN LLM CONSUMER SEES. There is no
  * banner, no tooltip and no colour on this surface — a model reading a null and
@@ -158,6 +160,25 @@ const RESTRICTION_DATES_AND_COVERAGE =
   'prospectuses), not every deal is read, and a blind check measured about 96% precision and about ' +
   '61% recall, so an issuer can carry terms that are not listed here, and an end date does not mean ' +
   'the issuer is free to raise.';
+
+/**
+ * get_expiring_restrictions access (founder 2026-12-28): bank / fund firms only,
+ * on top of Signal8 Pro. The backend gate is BANK_FUND_API_ROUTE_KEYS
+ * (backend config/api-tier-gates.ts).
+ */
+const BANK_FUND_ONLY =
+  'Available to bank and fund firms and on Signal8 Enterprise: the key\'s owner needs Signal8 Pro ' +
+  '(without it the call returns 403 FEATURE_NOT_AVAILABLE with `requiredTier: "pro"`) and also an active ' +
+  'membership of a bank or fund firm on Signal8 or an active Signal8 Enterprise plan; any other Pro key ' +
+  'returns 403 FEATURE_NOT_AVAILABLE with `requiredPlan: "bank_fund"`, and `upgradeUrl` / `upgrade` ' +
+  'name the Signal8 Enterprise checkout. One company\'s terms are available to any Signal8 Pro key.';
+
+/** get_financing_offering_history (2026-12-28): what a null means on that tool. */
+const OFFERING_HISTORY_NULLS =
+  'Null means not measured: a figure the documents read did not state is null and is named in the ' +
+  'row\'s `notMeasured`, never 0 and never "none"; an empty `agents` list means no agent was named in ' +
+  'what was read, not that there was none. `pricePerShareUsd` and `shares` are not read into this data ' +
+  'yet, so they are always null (not measured).';
 
 /**
  * Register the dilution tools on the MCP server.
@@ -771,9 +792,11 @@ export function registerDilutionTools(server: McpServer, client: Signal8ApiClien
   server.registerTool(
     'get_financing_restrictions',
     {
-      title: 'Get Financing Restrictions (ROFR, Tail, Standstill, Lock-up)',
+      title: 'Get Financing Restrictions (ROFR, Tail, Standstill, Lock-up, Registration Rights)',
       description:
-        'One company\'s financing terms from its offering documents, grouped into four sections. ' +
+        'One company\'s financing terms from its offering documents, grouped into four sections, including ' +
+        'the buyers\' resale registration rights (filing and effectiveness deadlines, liquidated damages, ' +
+        'demand and piggyback rights) in `sections.registrationRights`. ' +
         '`sections.rofr`: one row per bank per deal pairing the placement agent\'s or underwriter\'s ' +
         'right of first refusal (`rofr`) with its tail fee period (`tail`); either side is null when ' +
         'no row of that kind was stored for that bank in that deal. `sections.shareIssuanceRestrictions`: ' +
@@ -826,6 +849,41 @@ export function registerDilutionTools(server: McpServer, client: Signal8ApiClien
       ),
   );
 
+  /* ── get_financing_offering_history ─────────────────────────────────────── */
+
+  server.registerTool(
+    'get_financing_offering_history',
+    {
+      title: 'Get Offering History (Past Financings, One Company)',
+      description:
+        'One company\'s past financings read from its offering documents (8-K exhibits, purchase and ' +
+        'placement agreements, 424B prospectuses), one row per deal, newest first. A deal filed more than ' +
+        'once (a 424B prospectus and the 8-K announcing the closing, or an S-1, its 424B and the closing ' +
+        '8-K) is one row; `sourceFilings` lists every filing merged into it. It is the same deal list ' +
+        'the financing restrictions read uses. Each row: `primaryAccession`, `dealType` ' +
+        '(registered_direct, underwritten_public_offering, best_efforts_public_offering, pipe, ' +
+        'warrant_inducement, convertible_notes, atm, equity_line, other, unknown), `date` (the pricing ' +
+        'date, else the closing date, else the first filing date, named by `dateBasis`), `pricingDate`, ' +
+        '`closingDate`, `firstFiledAt`, `grossProceedsUsd` (the gross size in USD), `agents` (placement ' +
+        'agents or underwriters named), `agentFeePct` (the agent\'s or underwriter\'s fee, i.e. the ' +
+        'underwriting discount, as a percent of gross), `pricePerShareUsd`, `shares`, `documentsRead` ' +
+        '(the filings read, with EDGAR links) and `notMeasured`. ' +
+        OFFERING_HISTORY_NULLS +
+        ' Coverage is partial: not every deal is read, so a company can have raised money in deals not ' +
+        'listed here. Returns HTTP 200 for unavailable data: `available: false` with `reason` ' +
+        '"not_extracted" means no offering of this company has been read yet, not that it has never ' +
+        'raised money; "lookup_failed" is a failed read. Returns 503 FEATURE_DISABLED while the endpoint ' +
+        'is switched off. ' +
+        ADDON,
+      inputSchema: z.object({
+        ticker: companyIdSchema,
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ ticker }) =>
+      toolHandler(() => client.get(`/dilution/${encodeURIComponent(ticker)}/offering-history`)),
+  );
+
   /* ── get_expiring_restrictions ──────────────────────────────────────────── */
 
   server.registerTool(
@@ -847,7 +905,7 @@ export function registerDilutionTools(server: McpServer, client: Signal8ApiClien
         'all companies; 0 means not measured, and an empty list then is not "nothing expiring". ' +
         RESTRICTION_DATES_AND_COVERAGE +
         ' Returns 503 FEATURE_DISABLED while the endpoint is switched off. ' +
-        ADDON,
+        BANK_FUND_ONLY,
       inputSchema: z.object({
         days: z.number().int().min(1).max(365).optional().describe('Window in days from today, 1 to 365. Default 90.'),
         kind: z

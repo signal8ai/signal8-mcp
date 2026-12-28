@@ -66,9 +66,11 @@ const EXPECTED_TOOLS = [
   'get_filing_exhibits',
   'get_filing_structured',
   'get_financials',
+  'get_financing_offering_history',
   'get_financing_restrictions',
   'get_float',
   'get_float_history',
+  'get_halt_history',
   'get_historical_prices',
   'get_insider_cluster_buys',
   'get_insider_cross_company',
@@ -155,6 +157,7 @@ const EXPECTED_TOOLS = [
   'get_crypto_fear_greed',
   'get_split_history',
   'get_split_performance',
+  'get_ssr_history',
   'get_ssr_list',
   'get_listing_universe',
   'get_listing_status',
@@ -219,7 +222,7 @@ beforeAll(() => {
 /* ── Tool registration ────────────────────────────────────────────── */
 
 describe('tool registration', () => {
-  it('registers exactly 160 tools', () => {
+  it('registers exactly 163 tools', () => {
     // 135 + create_pro_crypto_payment + get_crypto_payment_status (2026-12-26)
     // + draft_order (2026-12-26) + ask_octo + get_octo_answer (2026-12-26)
     // + get_financing_restrictions + get_expiring_restrictions (2026-12-26)
@@ -228,7 +231,9 @@ describe('tool registration', () => {
     // + get_fails_to_deliver, get_fails_to_deliver_leaders, get_crypto_fear_greed,
     // list_macro_series, get_macro_series, get_cot_positions, get_cot_markets and 6 crypto
     // derivatives / stock perp tools (2026-12-28).
-    expect(server.tools).toHaveLength(160);
+    // + get_financing_offering_history (2026-12-28).
+    // + get_ssr_history, get_halt_history (2026-12-28).
+    expect(server.tools).toHaveLength(163);
   });
 
   it.each(EXPECTED_TOOLS)('registers tool: %s', (name) => {

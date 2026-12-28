@@ -37,7 +37,7 @@ export function registerCotTools(server: McpServer, client: Signal8ApiClient): v
         'null means the CFTC did not publish that figure, never zero; notReportedWeeks lists report weeks in ' +
         'the window with no row for the market (not measured, not zero positions). coverage.stale true means ' +
         'the newest stored week is more than 13 days old. Window defaults to the 52 weeks ending at the ' +
-        'newest report. Use get_cot_markets to find contract codes. HTTP 503 FEATURE_DISABLED means the ' +
+        'newest report. The Commitments of Traders market catalogue lists every contract code. HTTP 503 FEATURE_DISABLED means the ' +
         'endpoint is switched off.',
       inputSchema: z.object({
         market: z
@@ -71,8 +71,8 @@ export function registerCotTools(server: McpServer, client: Signal8ApiClient): v
         'market lists the reports that carry it (legacy, disaggregated, tff) with first and last report date ' +
         'and weeks reported; a lastReportDate older than the newest report means the market is no longer ' +
         'reported. commonMarkets maps common names (S&P 500 E-mini, Nasdaq-100, gold, crude, 10Y note, EUR, ' +
-        'JPY, Bitcoin CME and more) to their contract codes; with no search it returns that whole list. Pass ' +
-        'a contractCode to get_cot_positions. HTTP 503 FEATURE_DISABLED means the endpoint is switched off.',
+        'JPY, Bitcoin CME and more) to their contract codes; with no search it returns that whole list. A ' +
+        'contractCode identifies the market for its weekly positioning history. HTTP 503 FEATURE_DISABLED means the endpoint is switched off.',
       inputSchema: z.object({
         search: z.string().max(80).optional().describe('Name, commodity or contract code to search (omit for the common-name list).'),
         report_type: reportType.optional().describe('Only markets carried by this report.'),

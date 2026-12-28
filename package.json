@@ -1,7 +1,7 @@
 {
   "name": "@signal8ai/mcp",
   "mcpName": "ai.signal8/mcp",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "description": "Signal8 MCP server for SEC EDGAR filings, Form 4 insider trades, 13F holdings, congressional STOCK Act trades and dilution data, plus Ask Octo AI research and brokerage order drafts. Free: 10 calls a day and 1 Octo question a day on the hosted server.",
   "homepage": "https://signal8.ai/mcp",
   "repository": {

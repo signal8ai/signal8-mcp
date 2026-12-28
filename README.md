@@ -9,7 +9,7 @@
 
 Signal8 MCP server for SEC EDGAR filings, Form 4 insider trades, 13F institutional
 holdings, congressional STOCK Act trades and dilution data. It gives Claude,
-Cursor and any other Model Context Protocol client 160 tools (157 of them read-only; `ask_octo` asks Octo a metered research question; `create_pro_crypto_payment` creates a crypto payment for Signal8 Pro; `draft_order` drafts a brokerage order the user places on Signal8, and never places one itself) over the
+Cursor and any other Model Context Protocol client 163 tools (160 of them read-only; `ask_octo` asks Octo a metered research question; `create_pro_crypto_payment` creates a crypto payment for Signal8 Pro; `draft_order` drafts a brokerage order the user places on Signal8, and never places one itself) over the
 [Signal8](https://signal8.ai) API.
 
 - **Hosted:** `https://mcp.signal8.ai/mcp` (Streamable HTTP, API key or OAuth sign-in)
@@ -166,7 +166,7 @@ SIGNAL8_API_KEY=sk_live_your_key_here npx -y @signal8ai/mcp
 or point a Streamable HTTP client at `https://mcp.signal8.ai/mcp` with
 `Authorization: Bearer sk_live_...`.
 
-## Tools (160)
+## Tools (163)
 
 This table lists every tool the server registers, generated from the live
 registry (`npm run mcp:catalog` at the repo root). Each tool's full input
@@ -192,7 +192,7 @@ with the app; free accounts get 1 question a day).
 | `get_executives` | Key executives and officers with title and pay. | Pro |
 | `search_companies` | Search for companies by name or ticker. | Pro, or free tier (hosted) |
 
-### Market data (31)
+### Market data (32)
 
 | Tool | What it returns | Access |
 |---|---|---|
@@ -210,6 +210,7 @@ with the app; free accounts get 1 question a day).
 | `get_fails_to_deliver_leaders` | Market-wide ranking of SEC fails to deliver over a settlement-date window. | Pro |
 | `get_float` | Float and share-structure data, shares outstanding. | Pro, or free tier (hosted) |
 | `get_float_history` | Point-in-time float per trade date, with source. | Pro |
+| `get_halt_history` | Historical trading halts, LULD pauses included, with code, reason, halt time, resumption quote and trade times, and per-day coverage. | Pro |
 | `get_historical_prices` | Historical OHLCV candles (daily/weekly/monthly). | Pro |
 | `get_intraday_bars` | Intraday candles at 1/5/15/30/60-minute resolution. | Pro |
 | `get_macro_series` | One macro series by id or alias ("10y yield", "cpi"), with release dates and as-of (point-in-time) reads. | Pro |
@@ -323,7 +324,7 @@ with the app; free accounts get 1 question a day).
 | `get_split_performance` | Price move in the days after each executed split, one call (Pro). | Pro |
 | `screen_must_raise` | Companies with imminent capital-raise needs by runway. | Pro |
 
-### Dilution (Signal8 Pro) (13)
+### Dilution (Signal8 Pro) (14)
 
 | Tool | What it returns | Access |
 |---|---|---|
@@ -335,13 +336,14 @@ with the app; free accounts get 1 question a day).
 | `get_dilution_performance` | Stock performance after dilution events. | Pro |
 | `get_dilution_risk` | Dilution pressure score, levels, and driver breakdown. | Pro |
 | `get_dilution_snapshot` | Summary totals, cash position, float, and provenance. | Pro, or free tier (hosted) |
-| `get_expiring_restrictions` | Financing terms across companies ending within N days, with filing quotes. | Pro |
+| `get_expiring_restrictions` | Financing terms across companies ending within N days, with filing quotes. Bank and fund firms only. | Pro + bank or fund firm, or Enterprise |
+| `get_financing_offering_history` | One company's past offerings, one row per deal (date, type, gross size, agents, agent fee). Null is not measured. | Pro |
 | `get_financing_restrictions` | One company's financing terms (ROFR with tail, standstill, VRT ban, lock-up, participation, registration rights) with filing quotes. Not found is not measured. | Pro |
 | `get_offering_statistics` | Median discount and returns by deal type, year and placement agent. | Pro |
 | `get_stock_offerings` | Offerings across companies with discount and returns after the deal; delayed preview without Pro. | Pro |
 | `get_underwriter_stats` | Underwriter and placement-agent deal stats; deal list and pipeline rows Pro. | Pro |
 
-### Compliance & listing (14)
+### Compliance & listing (15)
 
 | Tool | What it returns | Access |
 |---|---|---|
@@ -357,6 +359,7 @@ with the app; free accounts get 1 question a day).
 | `get_offshore_domicile_moves` | Companies whose own filings state a proposed, approved or completed move of their domicile into an offshore jurisdiction, with the evidence and whether a reverse split is on record. | Pro |
 | `get_pending_suspension_list` | Nasdaq's pending suspension and delisting list as last read, with recent changes. | Pro |
 | `get_recently_delisted` | Securities removed or suspended from US exchanges in the last 30/60/90 days, reason on record. | Pro |
+| `get_ssr_history` | Historical SEC Rule 201 short sale restriction days per stock, with the restricted sessions, source and coverage, for backtests. | Pro |
 | `get_ssr_list` | Stocks under the SEC Rule 201 short sale restriction today and carried over from the last session. | Pro |
 | `screen_listing_risk` | Screen stocks by listing risk: open deficiencies, deadlines and hearing deadlines within N days, pending suspension, reverse split needed or near the cap. | Pro |
 

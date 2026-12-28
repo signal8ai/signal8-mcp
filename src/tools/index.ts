@@ -21,6 +21,7 @@
  * - Fails to deliver (2026-12-27): get_fails_to_deliver, get_fails_to_deliver_leaders
  * - Crypto (2026-12-27): get_crypto_fear_greed
  * - Commitments of Traders (2026-12-28): get_cot_positions, get_cot_markets
+ * - Trading halt history (2026-12-28): get_halt_history
  * - Market (cross-ticker): get_quotes_batch, get_quotes_universe, get_index_snapshot,
  *     get_sector_etf_snapshot, get_top_movers, get_top_performers, get_trading_halts
  * - Trading Halts (feature-2260): get_trading_halts (active NASDAQ/NYSE/AMEX halts)
@@ -58,7 +59,8 @@
  * - Dilution (Signal8 Pro tier): get_dilution_coverage, get_dilution_coverage_list, get_dilution_risk,
  *     get_dilution_snapshot, get_dilution_instruments, get_baby_shelf_capacity,
  *     get_dilution_performance, get_dilution_history, get_financing_restrictions,
- *     get_expiring_restrictions (2026-12-26, behind api_financing_restrictions)
+ *     get_expiring_restrictions (2026-12-26, behind api_financing_restrictions; bank / fund
+ *     firms only since 2026-12-28), get_financing_offering_history (2026-12-28, same toggle)
  * - Underwriters (2026-11-17): get_underwriter_stats (firm stats for any key; the
  *     deal list and pipeline rows Signal8 Pro, decided by the backend route)
  * - Transactions (2026-12-01): get_stock_offerings (deal rows; delayed preview
@@ -99,6 +101,7 @@ import { registerFailsToDeliverTools } from './fails-to-deliver.js';
 import { registerCryptoFearGreedTools } from './crypto-fear-greed.js';
 import { registerMacroSeriesTools } from './macro-series.js';
 import { registerCotTools } from './cot.js';
+import { registerHaltHistoryTools } from './halt-history.js';
 import { registerMarketTools } from './market.js';
 import { registerCalendarTools } from './calendar.js';
 // DISABLED: import { registerExtractionTools } from './extractions.js';
@@ -106,6 +109,7 @@ import { registerEdgarTools } from './edgar.js';
 import { registerIntelligenceTools } from './intelligence.js';
 import { registerComplianceTools } from './compliance.js';
 import { registerSsrTools } from './ssr.js';
+import { registerSsrHistoryTools } from './ssr-history.js';
 import { registerScreenerTools } from './screener.js';
 import { registerEventsAndAtmTools } from './events-atm.js';
 import { registerEtfTools } from './etf.js';
@@ -331,6 +335,7 @@ export function registerAllTools(
   registerCryptoFearGreedTools(server, client); // get_crypto_fear_greed (2026-12-27, api_crypto_fear_greed)
   registerMacroSeriesTools(server, client);   // list_macro_series, get_macro_series (2026-12-28, api_macro_series)
   registerCotTools(server, client);           // get_cot_positions, get_cot_markets (2026-12-28, api_cot)
+  registerHaltHistoryTools(server, client);   // get_halt_history (2026-12-28, api_halt_history)
   registerMarketTools(server, client);        // cross-ticker market tools: get_top_movers, get_market_breadth, get_market_regime_history, get_trading_halts (batch/snapshot/top-performers block-commented behind rights review)
   registerCalendarTools(server, client);      // 6 calendar / material-filing tools (incl. get_catalyst_calendar)
   // DISABLED: AI extractions feature deprecated — get_extractions, get_filing_extractions, get_extraction_dashboard, get_extraction_by_type
@@ -338,6 +343,7 @@ export function registerAllTools(
   registerEdgarTools(server, client);          // 10 EDGAR archive tools (screen, performance, search, documents, structured, document, exhibits, exhibit, text search, accession)
   registerIntelligenceTools(server, client);  // 15 intelligence tools (Phase 1 + 3 + 4 cross-company)
   registerSsrTools(server, client);           // get_ssr_list (SEC Rule 201 short sale restriction list, 2026-11-26)
+  registerSsrHistoryTools(server, client);    // get_ssr_history (Rule 201 history, 2026-12-28, api_ssr_history)
   registerComplianceTools(server, client);    // get_compliance, get_recently_delisted (get_deficiencies, get_compliance_alerts, get_listing_classification are block-commented)
   registerScreenerTools(server, client);      // screen_companies, get_premarket_scan_history (feature-2300)
   registerEventsAndAtmTools(server, client);  // get_events, get_atm_activity, get_split_history, get_split_performance
