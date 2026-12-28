@@ -154,8 +154,8 @@ export function registerCryptoDerivativesTools(server: McpServer, client: Signal
         'stock trades on, busiest first, with mark and oracle price, premium, open interest, 24h notional volume and ' +
         'funding. This is a DERIVATIVE price on a decentralized exchange that trades around the clock, not the ' +
         'stock\'s exchange price or an official quote; it can differ from the stock, most of all while the stock ' +
-        'market is closed (priceNote). available false means no perp market is mapped to the ticker. Use ' +
-        `get_stock_perp_history for funding, open interest or candles. ${SOURCE_TEXT} HTTP 503 FEATURE_DISABLED ` +
+        'market is closed (priceNote). available false means no perp market is mapped to the ticker. Each entry\'s ' +
+        `book code selects that book for the stock perp funding, open interest and candle history. ${SOURCE_TEXT} HTTP 503 FEATURE_DISABLED ` +
         'means the endpoint is switched off.',
       inputSchema: z.object({
         ticker: z.string().regex(/^[A-Za-z][\d.A-Za-z]{0,9}$/).describe('US stock or ETF symbol, e.g. TSLA.'),
@@ -173,13 +173,16 @@ export function registerCryptoDerivativesTools(server: McpServer, client: Signal
       description:
         'History of a US stock\'s 24/7 perpetual futures market by ticker: kind "candles" (OHLCV of the perp ' +
         'price), "funding" (hourly funding rates) or "open_interest". Picks the busiest book unless "book" names one ' +
-        '(the book codes come from get_stock_perp_snapshot). The perp is a derivative on a decentralized exchange, ' +
-        `not the stock's exchange price. Same windows, limits, gap rules and live partial last bar as get_crypto_perp_candles, ` +
-        `get_crypto_funding and get_crypto_open_interest_history. ${SOURCE_TEXT}`,
+        '(the book codes are listed in the stock perp snapshot). The perp is a derivative on a decentralized exchange, ' +
+        'not the stock\'s exchange price. Windows, limits and gaps follow the crypto perp series: candles at most 2,000 ' +
+        'bars per call (default the last 200), a bucket with no stored minute omitted (not measured), and the last bar ' +
+        'live and flagged partial: true; funding hourly, default the last 7 days, at most 92 days per call, with missing ' +
+        'hours listed in gaps (never a 0% rate); open interest at most 2,000 points per call, every bucket listed and ' +
+        `status not_measured where nothing was observed. ${SOURCE_TEXT}`,
       inputSchema: z.object({
         ticker: z.string().regex(/^[A-Za-z][\d.A-Za-z]{0,9}$/).describe('US stock or ETF symbol, e.g. TSLA.'),
         kind: z.enum(['candles', 'funding', 'open_interest']).describe('Which series.'),
-        book: z.string().regex(/^[\da-z]{1,8}$/).optional().describe('Book code from get_stock_perp_snapshot (default the busiest).'),
+        book: z.string().regex(/^[\da-z]{1,8}$/).optional().describe('Book code from the stock perp snapshot (default the busiest).'),
         from: fromSchema,
         to: toSchema,
         interval: z

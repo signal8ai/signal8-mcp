@@ -49,7 +49,7 @@ const ALL_TOOLS = [
  * `src/__tests__/financing-restrictions.test.ts`; here only registration and
  * the shared Pro / read-only checks.
  */
-const FINANCING_TOOLS = ['get_expiring_restrictions', 'get_financing_restrictions'];
+const FINANCING_TOOLS = ['get_expiring_restrictions', 'get_financing_offering_history', 'get_financing_restrictions'];
 
 describe('dilution tools', () => {
   let server: CapturingServer;
@@ -66,7 +66,7 @@ describe('dilution tools', () => {
 
   /* ── registration shape ──────────────────────────────────── */
 
-  it('registers all 8 dilution tools plus the 2 financing-restrictions tools', () => {
+  it('registers all 8 dilution tools plus the 3 financing tools', () => {
     expect(server.tools.map((t) => t.name).sort()).toEqual([...ALL_TOOLS, ...FINANCING_TOOLS].sort());
   });
 

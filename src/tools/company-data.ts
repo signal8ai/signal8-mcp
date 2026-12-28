@@ -402,7 +402,13 @@ export function registerCompanyDataTools(server: McpServer, client: Signal8ApiCl
       description:
         'Get historical OHLCV price candles for a stock at daily, weekly or monthly resolution, for a ' +
         'period shorthand (1M, 3M, 6M, 1Y, 5Y or the full history) or an explicit from/to UNIX timestamp ' +
-        'window. The default is one year of daily candles.',
+        'window. The default is one year of daily candles. ' +
+        'A daily close is the official regular-session close; the high, low and volume cover trading from ' +
+        '04:00 to 20:00 ET (premarket and after-hours included), and the high/low can include prints that minute bars ' +
+        'leave out, so they can sit outside the max/min of regular-session get_intraday_bars. ' +
+        'Each candle can carry a suspect-print flag (when enabled: `suspect` true plus `suspectReason`; a weekly or monthly candle is suspect when it contains a flagged day): a bar whose close (isolated_spike) or high/low (isolated_wick) sits far off a ' +
+        'level the stock traded at both before and after it, on thin volume, with no nearby bar reaching that price. ' +
+        'Halt-resume gaps, runners and moves that hold are not flagged, and flagged bars are never changed or removed.',
       inputSchema: z.object({
         ticker: companyIdSchema,
         period: z.enum(['1M', '3M', '6M', '1Y', '5Y', 'ALL'])
@@ -419,12 +425,17 @@ export function registerCompanyDataTools(server: McpServer, client: Signal8ApiCl
           'End as a UNIX timestamp in SECONDS. Used only together with from (to alone is ignored and period applies). ' +
             'At most 5,000 candles are returned per call; a longer window keeps the most recent 5,000.',
         ),
+        excludeSuspect: z
+          .boolean()
+          .optional()
+          .describe('Drop candles flagged as suspect prints (default false: they are kept with suspect: true).'),
       }),
       annotations: { readOnlyHint: true },
     },
-    async ({ ticker, period, resolution, from, to }) => {
+    async ({ ticker, period, resolution, from, to, excludeSuspect }) => {
       const params: Record<string, string> = {};
       if (resolution) params.resolution = resolution;
+      if (excludeSuspect) params.excludeSuspect = 'true';
       if (from !== undefined) {
         // from alone means "from then until now" (the route needs both).
         params.from = String(from);

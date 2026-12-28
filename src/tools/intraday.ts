@@ -30,7 +30,16 @@ export function registerIntradayTools(server: McpServer, client: Signal8ApiClien
         'Get intraday OHLCV candles at 1, 5, 15, 30 or 60-minute resolution for intraday price action, ' +
         'volume patterns and short-term technical analysis. Each bar has open, high, low, close and ' +
         'volume. `extended: true` includes overnight (21:00 the previous evening to 04:00 ET, Sunday to ' +
-        'Thursday nights), premarket (04:00 to 09:30 ET) and after-hours (16:00 to 20:00 ET) bars.',
+        'Thursday nights), premarket (04:00 to 09:30 ET) and after-hours (16:00 to 20:00 ET) bars. ' +
+        'Each bar can carry a suspect-print flag (when enabled: `suspect` true plus `suspectReason`; a candle is suspect when it contains a flagged 1-minute bar): a bar whose close (isolated_spike) or high/low (isolated_wick) sits far off a ' +
+        'level the stock traded at both before and after it, on thin volume, with no nearby bar reaching that price. ' +
+        'Halt-resume gaps, runners and moves that hold are not flagged, and flagged bars are never changed or removed. ' +
+        'Completeness: the reply is checked against the sessions the stock traded in the window; a session with no bars is ' +
+        're-fetched, and any still missing is listed in `sessionsMissing`. `complete` is true only when nothing was cut, no ' +
+        'session is missing and the check ran (`sessionCheck.measured: false` means not checked, not "nothing missing"). ' +
+        'Without `extended` every resolution, 1-minute included, holds regular-session bars only (09:30 to the close). ' +
+        'A daily bar\'s high/low (get_historical_prices) covers 04:00-20:00 ET trading and some prints minute bars leave out, ' +
+        'so it can sit outside the regular-session intraday max/min.',
       inputSchema: z.object({
         ticker: companyIdSchema,
         resolution: z
@@ -38,9 +47,18 @@ export function registerIntradayTools(server: McpServer, client: Signal8ApiClien
           .describe('Bar resolution in minutes'),
         from: z.number().int().describe('Start time as a UNIX timestamp in SECONDS; must be before to'),
         to: z.number().int().describe(
-          'End time as a UNIX timestamp in SECONDS. At most 5,000 bars are returned per call; a longer ' +
-            'window keeps the most recent 5,000 (e.g. ~13 regular sessions of 1-minute bars).',
+          'End time as a UNIX timestamp in SECONDS. At most 5,000 bars are returned per call (about 12 regular ' +
+            'sessions of 1-minute bars). A longer window keeps the most recent 5,000 unless keep is "earliest"; ' +
+            'then truncated is true, cut describes the bars left out, and nextTo (keep latest: same from, to=nextTo) ' +
+            'or nextFrom (keep earliest: from=nextFrom, same to) continues without skipping or repeating a bar.',
         ),
+        keep: z
+          .enum(['latest', 'earliest'])
+          .optional()
+          .describe(
+            'Which end of a window over the 5,000-bar cap to return (default latest). Use earliest to page forward ' +
+              'through a long backtest range with nextFrom.',
+          ),
         extended: z
           .boolean()
           .optional()
@@ -52,16 +70,22 @@ export function registerIntradayTools(server: McpServer, client: Signal8ApiClien
             'when there was no overnight session). ' +
             'Overnight bars are thin (often under 1% of daily volume, wide spreads).',
           ),
+        excludeSuspect: z
+          .boolean()
+          .optional()
+          .describe('Drop candles flagged as suspect prints (default false: they are kept with suspect: true).'),
       }),
       annotations: { readOnlyHint: true },
     },
-    async ({ ticker, resolution, from, to, extended }) => {
+    async ({ ticker, resolution, from, to, extended, excludeSuspect, keep }) => {
       const params: Record<string, string> = {
         resolution,
         from: String(from),
         to: String(to),
       };
       if (extended) params.extended = 'true';
+      if (keep) params.keep = keep;
+      if (excludeSuspect) params.excludeSuspect = 'true';
       return toolHandler(() =>
         client.get(`/companies/${encodeURIComponent(ticker)}/candles`, params),
       );

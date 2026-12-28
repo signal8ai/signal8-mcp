@@ -24,7 +24,7 @@ export function registerListingTools(server: McpServer, client: Signal8ApiClient
     {
       title: 'Get Point-in-Time Listing Universe',
       description:
-        'Every US exchange-listed symbol that traded on a date, INCLUDING ones since delisted, acquired, renamed or ' +
+        'Every US exchange-listed symbol that traded on a date, including ones since delisted, acquired, renamed or ' +
         'moved to OTC: the survivorship-bias-free universe for a backtest. A symbol is included when it has an exchange ' +
         'daily bar in the lookbackSessions sessions (default 5) ending at sessionDate (the last session on or before date). ' +
         'Daily bars start 2003-09-10. Each row has lastBarDate, close and volume of its last bar in the window (as traded, ' +
@@ -81,7 +81,7 @@ export function registerListingTools(server: McpServer, client: Signal8ApiClient
         'With date (YYYY-MM-DD): what became of the company that traded under the symbol on that date; a symbol that did ' +
         'not trade on an exchange in the 5 sessions on or before the date answers unknown / not_trading_on_date with the ' +
         'nearest bars, never the status of a later company that reused the symbol. Without date: the symbol\'s latest ' +
-        'exchange listing. Same fields as a get_listing_universe row (reason, runEnd, resumedOn, cik / cikAmbiguous, ' +
+        'exchange listing. Same fields as a row of the listing universe (reason, runEnd, resumedOn, cik / cikAmbiguous, ' +
         'symbolReuse, rename, otc, removalFiling, currentHolder). delisted includes acquisitions, mergers and moves to ' +
         'OTC (reason moved_to_otc); an unverified symbol change reads unknown. Null means not measured.',
       inputSchema: z.object({

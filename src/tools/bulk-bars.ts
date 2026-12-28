@@ -46,7 +46,7 @@ export const bulkBarsInputSchema = z
       .enum(['1m', '5m', '1d'])
       .default('1m')
       .optional()
-      .describe('Bar size: 1m (default), 5m (09:30 ET-anchored buckets) or 1d. Minute bars are held from 2025-05-16.'),
+      .describe('Bar size: 1m (default), 5m (09:30 ET-anchored buckets) or 1d. Minute bars are held from 2024-10-15.'),
     adjusted: z
       .boolean()
       .default(true)
@@ -62,8 +62,17 @@ export const bulkBarsInputSchema = z
       .default('csv')
       .optional()
       .describe(
-        'File format, always gzip-compressed: csv (columns ticker,ts,open,high,low,close,volume) or ndjson (a meta line ' +
-          'with per-ticker coverage, one line per bar, and an end line with the row count). An empty field / null is not measured, never zero.',
+        'File format, always gzip-compressed: csv (columns ticker,ts,open,high,low,close,volume, plus flag when suspect-print ' +
+          'flags are enabled) or ndjson (a meta line with per-ticker coverage, one line per bar, and an end line with the row ' +
+          'count). An empty field / null is not measured, never zero.',
+      ),
+    excludeSuspect: z
+      .boolean()
+      .default(false)
+      .optional()
+      .describe(
+        'Drop bars flagged as suspect prints (default false: flagged bars are kept and marked in the flag column). For 5m the ' +
+          'flagged minutes are dropped before aggregating. Has no effect while flags are not enabled.',
       ),
   });
 
@@ -93,6 +102,7 @@ export function bulkBarsParams(input: BulkBarsInput): Record<string, string> {
     adjusted: String(input.adjusted ?? true),
     format: input.format ?? 'csv',
   };
+  if (input.excludeSuspect) params.excludeSuspect = 'true';
   if ((input.timeframe ?? '1m') !== '1d') params.session = input.session ?? 'all';
   return params;
 }
@@ -106,9 +116,12 @@ export function registerBulkBarsTools(server: McpServer, client: Signal8ApiClien
         'Create a download link for many symbols of historical 1-minute, 5-minute or daily OHLCV bars in one ' +
         'gzip-compressed CSV or NDJSON file, for backtests that need whole price histories instead of one call per ' +
         'symbol. Returns a signed URL that works without an API key for about 15 minutes (a few downloads), a size ' +
-        'estimate, the credits charged and coverage notes; the bars themselves are not in the reply, so fetch the URL ' +
-        'with an HTTP client (e.g. curl -o bars.csv.gz "<url>"). Priced in bulk credits per ticker-day (1 credit per ' +
-        '250 ticker-days of minute data) against a daily budget. Minute bars are held from 2025-05-16.',
+        'estimate, the amount drawn from the daily bulk download allowance and coverage notes; the bars themselves are not in the reply, so fetch the URL ' +
+        'with an HTTP client (e.g. curl -o bars.csv.gz "<url>"). Each request draws on a daily bulk ' +
+        'download allowance sized in ticker-days (250 ticker-days of minute data count as one unit). Minute bars are held from 2024-10-15. ' +
+        'When suspect-print flags are enabled each row has a flag column: empty = not flagged, else isolated_spike (the close ' +
+        'sits far off a level the stock traded at both before and after, on thin volume) or isolated_wick (only the high or low ' +
+        'does). Halt-resume gaps, runners and moves that hold are not flagged, and bars are never changed.',
       inputSchema: bulkBarsInputSchema,
       annotations: { readOnlyHint: true },
     },

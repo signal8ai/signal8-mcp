@@ -7,6 +7,64 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-28
+
+### Fixed
+- **`get_intraday_bars` no longer drops whole sessions from multi-day ranges.** A long 5-minute (or any intraday)
+  pull could come back without sessions our minute store was missing (for example SPY 2025-01-28..03-07 and the
+  Fridays 2026-05-22, 05-29, 06-05 and 06-12) while saying `truncated: false`; one-day calls had them. Missing
+  sessions are now re-fetched, and an upstream answer that failed part-way is no longer cached.
+- `extended` false (the default) now returns regular-session bars only at 1-minute resolution too. Before, 1-minute
+  replies could carry 04:00-20:00 bars, which pushed long ranges over the 5,000-bar cap early.
+
+### Added
+- `get_intraday_bars` replies say whether they are complete: `complete`, `sessionCheck` (`measured`,
+  `expectedSessions`, `missing`), `sessionsMissing` (YYYY-MM-DD, only when any) and `partial` (an upstream request
+  failed part-way; retry). Existing fields (`total`, `count`, `truncated`, `candles`) are unchanged.
+- `keep` (`latest`, the default and the old behaviour, or `earliest`) on `get_intraday_bars`. When the 5,000-bar
+  cap cuts a reply it now names the cut (`kept`, `cut` with count and first/last timestamps) and returns a cursor:
+  `nextTo` for `latest`, `nextFrom` for `earliest`.
+- Documented that a daily bar's high/low covers 04:00-20:00 ET trading and some prints minute bars leave out, so it
+  can differ from the regular-session intraday max/min.
+- **Suspect-print flags on bars** (server-side, switched on per environment): `get_bulk_minute_bars` files gain a
+  `flag` column / `"flag"` key (empty / null = not flagged, else `isolated_spike` or `isolated_wick`);
+  `get_intraday_bars` and `get_historical_prices` candles gain `suspect` and, on flagged candles, `suspectReason`.
+  A bar is flagged when its close (or only its high / low) sits far off a level the stock traded at both before and
+  after it, on thin volume, with no nearby bar reaching that price. Bars are never changed or removed.
+- `excludeSuspect` (boolean, default false) on `get_bulk_minute_bars`, `get_intraday_bars` and
+  `get_historical_prices`: drop flagged bars.
+- **`get_ssr_history({ ticker?, from, to, limit?, cursor? })`**: historical SEC Rule 201 short sale restriction days
+  for backtests, one row per stock and trigger date with `triggerDate`, `triggerTime`, `restrictedSessions`
+  ([trigger date, next session], holidays skipped), `source` and per-row `coverage`. From the exchanges' own daily
+  short sale restriction files (Nasdaq listings from 2011; NYSE, NYSE American and NYSE Arca from 2015-03-25), plus
+  `derived` rows, a labelled day-bar approximation, for Cboe listings and dates with no file. Reply-level `coverage`
+  separates read, no file, error and not fetched per source; `coverage.ticker.notMeasured` lists unmeasured dates,
+  never "no SSR". Signal8 Pro. Switched off until the `api_ssr_history` toggle is on (HTTP 503 FEATURE_DISABLED).
+- **`get_halt_history({ from, to, ticker?, codes?, limit?, cursor? })`**: historical US trading halts for a window
+  of ET calendar days, oldest first, LULD volatility pauses included (`LUDP`, `M`; `codes: ["LULD"]` expands to every
+  pause code). Each halt: `haltCode`, `initialHaltCode` (null = not observed), `reason`, `category`, `isLuld`,
+  `haltedAt`, `haltDate`, `resumptionQuoteAt`, `resumptionTradeAt`, `durationSeconds`, `isActive`, `recordedBy`.
+  Keyset pages (`limit` up to 1000, `nextCursor`). `coverage` is per day (`coverageStart`, `coverageEnd`,
+  `notFetchedDays`, `complete`): an empty answer on a day that was not read is not "no halts". Signal8 Pro.
+  Switched off until the `api_halt_history` toggle is on (HTTP 503 FEATURE_DISABLED).
+- **`get_financing_offering_history({ ticker })`**: one company's past financings read from its offering documents,
+  one row per deal after the read-time merge (a 424B and the closing 8-K of one deal are one row; `sourceFilings`
+  lists both): `dealType`, `date` with `dateBasis` (pricing, else closing, else first filing), `grossProceedsUsd`,
+  `agents`, `agentFeePct` (the underwriting discount), `pricePerShareUsd`, `shares`, `documentsRead` and
+  `notMeasured`. A null figure is not measured and is named in `notMeasured`, never 0 or "none";
+  `pricePerShareUsd` and `shares` are always null for now. Signal8 Pro. Switched off until the
+  `api_financing_restrictions` toggle is on (HTTP 503 FEATURE_DISABLED).
+
+### Changed
+- `get_bulk_minute_bars` description and coverage notes: minute bars are now held from 2024-10-15 (was 2025-05-16).
+- **`get_expiring_restrictions` is for bank and fund firms and Signal8 Enterprise only.** Signal8 Pro alone is no
+  longer enough: the key's owner must also be an active member of a bank or fund firm on Signal8, or hold an active
+  Signal8 Enterprise plan. Any other Pro key gets 403 `FEATURE_NOT_AVAILABLE` with `requiredPlan: "bank_fund"`, and
+  the body names the Signal8 Enterprise checkout (`upgradeUrl`, `upgrade {plan, priceMonthlyUsd, checkoutUrl}`).
+  Sandbox keys do not skip this check.
+- **`get_financing_restrictions`** title and description now say up front that it returns the buyers' resale
+  registration rights (filing and effectiveness deadlines, liquidated damages, demand and piggyback rights).
+
 ## [0.28.0] - 2026-12-27
 
 ### Changed
